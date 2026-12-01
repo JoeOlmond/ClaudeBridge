@@ -70,7 +70,7 @@ namespace ClaudeBridge
             });
         }
 
-        public override string SettingsCategory() => "Claude Bridge";
+        public override string SettingsCategory() => "Persona Core";
 
         public override void DoSettingsWindowContents(Rect inRect)
         {

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ModMetaData>
-  <name>Claude Bridge</name>
+  <name>Persona Core: AI Plays Your Colony</name>
   <author>Joe Olmond</author>
   <packageId>joeolmond.claudebridge</packageId>
   <url>https://github.com/JoeOlmond/ClaudeBridge</url>
@@ -8,7 +8,7 @@
     <li>1.6</li>
     <li>1.7</li>
   </supportedVersions>
-  <description>Runs a local MCP server (http://localhost:9790/mcp) inside RimWorld so Claude (Claude Code, Claude Desktop, or any MCP client) can read colony state and give orders: build, designate, set work priorities, draft, research, bills, and time control.
+  <description>Runs a local MCP server (http://localhost:9790/mcp) inside RimWorld so an AI agent (Claude Code, Claude Desktop, or any other MCP client) can read colony state and give orders: build, designate, set work priorities, draft, research, bills, and time control.
 
 Local only: the server binds to localhost and never talks to the internet.</description>
 </ModMetaData>

@@ -1,6 +1,8 @@
-[h1]Claude Bridge: let an AI play your colony[/h1]
+[h1]Persona Core: AI Plays Your Colony[/h1]
 
-Claude Bridge runs a small MCP server inside RimWorld, so an AI agent can read your colony and give it orders through proper tools instead of clicking on screenshots. Claude, or any other agent that speaks MCP (the Model Context Protocol), can build bases, set work priorities, manage bills and research, handle letters and quests, and let time pass while you watch.
+Persona Core runs a small MCP server inside RimWorld, so an AI agent can read your colony and give it orders through proper tools instead of clicking on screenshots. Claude, or any other agent that speaks MCP (the Model Context Protocol), can build bases, set work priorities, manage bills and research, handle letters and quests, and let time pass while you watch.
+
+Named after RimWorld's persona cores, the AI minds that run ships and settlements. Now one runs yours.
 
 [img]https://raw.githubusercontent.com/JoeOlmond/ClaudeBridge/main/docs/certified-slop.png[/img]
 
@@ -39,7 +41,7 @@ Agents that can't use MCP prompts or resources can read the guides at [b]http://
 [*]Without Development mode, the AI can only do what a player could: blueprints, not instant building; nothing hidden under fog; no unresearched buildings.
 [*]The server only listens on your own PC (localhost) and never connects to the internet itself. Your AI client does talk to its provider.
 [*]There is no login on the local server, so other programs on your PC can also send it commands. Don't run it on a machine you don't trust.
-[*]The port, auto-pause on threats, combat AI and debug tools can all be changed in Options > Mod settings > Claude Bridge.
+[*]The port, auto-pause on threats, combat AI and debug tools can all be changed in Options > Mod settings > Persona Core.
 [/list]
 
 [h2]Source, bugs and licence[/h2]

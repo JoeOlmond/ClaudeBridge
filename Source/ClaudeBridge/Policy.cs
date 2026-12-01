@@ -19,7 +19,7 @@ namespace ClaudeBridge
         {
             RequireDev(what);
             if (!AdminTools)
-                throw new ToolException(what + " is disabled. The user must turn on 'Allow settings and log tools' in Options → Mod settings → Claude Bridge " +
+                throw new ToolException(what + " is disabled. The user must turn on 'Allow settings and log tools' in Options → Mod settings → Persona Core " +
                     "(it is off by default, and only works while debug mode is on).");
         }
 
@@ -29,7 +29,7 @@ namespace ClaudeBridge
         {
             if (GodMode) return "debug + god mode: debug tools and instant building allowed" + (AdminTools ? "; settings/log tools on" : "");
             if (DevMode) return "debug mode: debug tools allowed (turn on god mode for instant building)";
-            if (Prefs.DevMode) return "player mode (dev mode is on, but 'Allow debug tools' is off in the Claude Bridge settings)";
+            if (Prefs.DevMode) return "player mode (dev mode is on, but 'Allow debug tools' is off in the Persona Core settings)";
             return "player mode: only actions a player could take";
         }
 
@@ -37,8 +37,8 @@ namespace ClaudeBridge
         {
             if (DevMode) return;
             throw new ToolException(what + " is a debug feature. " + (Prefs.DevMode
-                ? "Turn on 'Allow debug tools' in Options → Mod settings → Claude Bridge."
-                : "Turn on Development mode in RimWorld's options (and keep 'Allow debug tools' on in the Claude Bridge settings).") +
+                ? "Turn on 'Allow debug tools' in Options → Mod settings → Persona Core."
+                : "Turn on Development mode in RimWorld's options (and keep 'Allow debug tools' on in the Persona Core settings).") +
                 " Without it the bridge only does what a player could.");
         }
 

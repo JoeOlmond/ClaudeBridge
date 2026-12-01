@@ -39,7 +39,7 @@ Force ratio = (our damage rate × our hit points) ÷ (theirs) (Lanchester), scal
 - `combat_engage [posture] [objective_x objective_z]`: fight now on the current map (outposts: `switch_map` first; give an objective for buildings still under fog).
 - `combat_disengage`
 
-Also in Options → Mod settings → Claude Bridge: auto on/off, aggression, and retreat health.
+Also in Options → Mod settings → Persona Core: auto on/off, aggression, and retreat health.
 
 ## Known limits / ideas
 - No grenades, psycasts or abilities; no turret building; no use of doors as deliberate chokepoints beyond guard scoring.

@@ -1,6 +1,6 @@
-# Claude Bridge for RimWorld
+# Persona Core: AI Plays Your Colony
 
-A RimWorld 1.6 mod that runs an MCP server inside the game, so Claude can read your colony and give orders through structured tools instead of clicking on screenshots.
+A RimWorld 1.6 mod that runs an MCP server inside the game, so an AI agent (Claude or any other MCP client) can read your colony and give orders through structured tools instead of clicking on screenshots.
 
 ```
 Claude Code / Claude Desktop  ──HTTP (MCP)──►  localhost:9790/mcp  ──►  main-thread queue  ──►  RimWorld
@@ -25,7 +25,7 @@ No Harmony, no other mod dependencies. The server only listens on localhost.
 ## Install
 
 Copy the whole `ClaudeBridge` folder (it must contain `About/` and `1.6/Assemblies/ClaudeBridge.dll`) into
-`C:\Program Files (x86)\Steam\steamapps\common\RimWorld\Mods\`, then enable **Claude Bridge** in the in-game mod list.
+`C:\Program Files (x86)\Steam\steamapps\common\RimWorld\Mods\`, then enable **Persona Core: AI Plays Your Colony** in the in-game mod list.
 
 When the game reaches the main menu, the log (Ctrl+F12 / dev mode) shows:
 `[ClaudeBridge] MCP server listening on http://localhost:9790/mcp with N tools`
@@ -116,7 +116,7 @@ image content with a faint grid every 10 cells. RimWorld must be visible (not mi
 
 ## Settings
 
-Options → Mod Settings → Claude Bridge: port, auto-pause on threat letters (on by default), and keep running when unfocused (on by default; without it, Claude's calls time out when RimWorld isn't the active window).
+Options → Mod Settings → Persona Core: port, auto-pause on threat letters (on by default), and keep running when unfocused (on by default; without it, Claude's calls time out when RimWorld isn't the active window).
 
 ## How it works
 
