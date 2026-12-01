@@ -1,0 +1,50 @@
+[h1]Claude Bridge: let an AI play your colony[/h1]
+
+Claude Bridge runs a small MCP server inside RimWorld, so an AI agent can read your colony and give it orders through proper tools instead of clicking on screenshots. Claude, or any other agent that speaks MCP (the Model Context Protocol), can build bases, set work priorities, manage bills and research, handle letters and quests, and let time pass while you watch.
+
+[img]https://raw.githubusercontent.com/JoeOlmond/ClaudeBridge/main/docs/certified-slop.png[/img]
+
+[i]Yes, the art is on purpose.[/i]
+
+[h2]What the AI can do[/h2]
+[list]
+[*][b]Read everything a player can see:[/b] colonists, skills, health, the map, stockpiles, food forecast, power, alerts, events and letters.
+[*][b]Give orders:[/b] work priorities and schedules, designations, zones, bills, research, drafting, trading, caravans, quests and rituals.
+[*][b]Build whole bases at once[/b] with a terrain-aware blueprinter (rooms, furniture, paths, farms), or draw plans by hand.
+[*][b]Fight:[/b] an optional built-in combat AI that takes cover, focuses fire, retreats the wounded and rescues downed colonists.
+[*][b]Start new colonies:[/b] scenario, storyteller, site search, ideoligion, and rerolling for a good crew.
+[*][b]Guides included:[/b] the mod ships how-to guides that connected agents can read, so they learn the play loop and common pitfalls on their own.
+[*][b]Watch it live:[/b] every action appears in plain English at [b]http://localhost:9790/[/b] and in an in-game AI log window.
+[/list]
+
+[h2]Requirements[/h2]
+[list]
+[*]RimWorld 1.6 (also runs on 1.7). No other mods needed, not even Harmony.
+[*]An AI agent with MCP support, such as Claude Code, Claude Desktop, or any other MCP client, plus your own account with that AI service.
+[/list]
+
+[h2]Connecting[/h2]
+Start RimWorld with the mod enabled, then point your agent at [b]http://localhost:9790/mcp[/b].
+
+Claude Code:
+[code]claude mcp add --transport http rimworld http://localhost:9790/mcp[/code]
+
+Claude Desktop (needs Node.js), in claude_desktop_config.json:
+[code]{ "mcpServers": { "rimworld": { "command": "npx", "args": ["mcp-remote", "http://localhost:9790/mcp"] } } }[/code]
+
+Agents that can't use MCP prompts or resources can read the guides at [b]http://localhost:9790/guides[/b].
+
+[h2]Fair play and safety[/h2]
+[list]
+[*]Without Development mode, the AI can only do what a player could: blueprints, not instant building; nothing hidden under fog; no unresearched buildings.
+[*]The server only listens on your own PC (localhost) and never connects to the internet itself. Your AI client does talk to its provider.
+[*]There is no login on the local server, so other programs on your PC can also send it commands. Don't run it on a machine you don't trust.
+[*]The port, auto-pause on threats, combat AI and debug tools can all be changed in Options > Mod settings > Claude Bridge.
+[/list]
+
+[h2]Source, bugs and licence[/h2]
+Source code, issues and the full tool list: [url=https://github.com/JoeOlmond/ClaudeBridge]github.com/JoeOlmond/ClaudeBridge[/url]
+
+Licensed under [url=https://creativecommons.org/licenses/by/4.0/]CC BY 4.0[/url]. You may copy, modify and reuse it for anything, as long as you credit Joe Olmond and link to the repository.
+
+[i]An unofficial fan project. Not affiliated with or endorsed by Anthropic or Ludeon Studios.[/i]
