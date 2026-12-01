@@ -8,7 +8,15 @@
     <li>1.6</li>
     <li>1.7</li>
   </supportedVersions>
-  <description>Runs a local MCP server (http://localhost:9790/mcp) inside RimWorld so an AI agent (Claude Code, Claude Desktop, or any other MCP client) can read colony state and give orders: build, designate, set work priorities, draft, research, bills, and time control.
+  <description>A persona core takes over your colony.
 
-Local only: the server binds to localhost and never talks to the internet.</description>
+Lets an AI agent (Claude, or any other app that supports MCP) play RimWorld through real game tools: reading colonists and the map, designing and building whole bases, setting priorities, bills and research, handling letters and quests, and fighting raids with an optional combat AI. It plays by the same rules you do unless you allow debug tools.
+
+Connect your AI app to: http://localhost:9790/mcp
+Watch what it does: http://localhost:9790/
+
+The server only listens on your own PC and never connects to the internet itself. Your AI app's usage is billed by its provider.
+
+Source, setup help and bug reports: github.com/JoeOlmond/ClaudeBridge
+Licence: CC BY 4.0. Unofficial; not affiliated with Anthropic or Ludeon Studios.</description>
 </ModMetaData>

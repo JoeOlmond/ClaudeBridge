@@ -1,52 +1,92 @@
 [h1]Persona Core: AI Plays Your Colony[/h1]
 
-Persona Core runs a small MCP server inside RimWorld, so an AI agent can read your colony and give it orders through proper tools instead of clicking on screenshots. Claude, or any other agent that speaks MCP (the Model Context Protocol), can build bases, set work priorities, manage bills and research, handle letters and quests, and let time pass while you watch.
+In RimWorld, a persona core is the mind of a superintelligent AI, the kind that runs starships and whole cities. This mod puts one in charge of your colony.
 
-Named after RimWorld's persona cores, the AI minds that run ships and settlements. Now one runs yours.
+Persona Core lets an AI agent (Claude, or any other agent that supports MCP) play RimWorld through real game tools instead of guessing from screenshots. It reads your colonists, designs and builds the base, sets priorities and bills, answers letters and quests, fights off raids, and lets the days pass. You sit back with a drink and watch it either thrive or burn the kitchen down.
 
 [img]https://raw.githubusercontent.com/JoeOlmond/ClaudeBridge/main/docs/certified-slop.png[/img]
-
 [i]Yes, the art is on purpose.[/i]
 
 [h2]What the AI can do[/h2]
 [list]
-[*][b]Read everything a player can see:[/b] colonists, skills, health, the map, stockpiles, food forecast, power, alerts, events and letters.
-[*][b]Give orders:[/b] work priorities and schedules, designations, zones, bills, research, drafting, trading, caravans, quests and rituals.
-[*][b]Build whole bases at once[/b] with a terrain-aware blueprinter (rooms, furniture, paths, farms), or draw plans by hand.
-[*][b]Fight:[/b] an optional built-in combat AI that takes cover, focuses fire, retreats the wounded and rescues downed colonists.
-[*][b]Start new colonies:[/b] scenario, storyteller, site search, ideoligion, and rerolling for a good crew.
-[*][b]Guides included:[/b] the mod ships how-to guides that connected agents can read, so they learn the play loop and common pitfalls on their own.
-[*][b]Watch it live:[/b] every action appears in plain English at [b]http://localhost:9790/[/b] and in an in-game AI log window.
+[*][b]See what a player sees:[/b] colonists, skills, moods, health, the map, stockpiles, food forecast, power grids, alerts, events and letters.
+[*][b]Run the colony:[/b] work priorities and schedules, designations, zones, bills, research, policies, prisoners, animals, trading, caravans, quests, rituals and ideoligion roles.
+[*][b]Build whole bases in one go:[/b] a terrain-aware blueprinter lays out rooms, furniture, paths, farms and stockpiles on your actual map, using real buildings from the game and your other mods. The AI can also capture a room you built and remodel it.
+[*][b]Fight:[/b] an optional combat AI takes cover, focuses fire, pulls back the wounded and rescues downed colonists. You can turn it off and fight yourself.
+[*][b]Start new colonies:[/b] scenario, storyteller, site search, ideoligion, and rerolling until the starting crew is good.
+[*][b]Save routines as macros[/b] that run inside the game, such as a morning check-in, a fire watch or a forbidden-item sweep.
+[*][b]Learn the game itself:[/b] the mod includes how-to guides the AI reads on connecting, so it knows the play loop and the usual early-game mistakes.
+[*][b]Show you everything:[/b] every action is written in plain English in an in-game AI log and on a live web page at http://localhost:9790/, with a replay slider and a map view.
 [/list]
+More than 180 tools in all. The full list is in the GitHub repository.
 
 [h2]Requirements[/h2]
 [list]
-[*]RimWorld 1.6 (also runs on 1.7). No other mods needed, not even Harmony.
-[*]An AI agent with MCP support, such as Claude Code, Claude Desktop, or any other MCP client, plus your own account with that AI service.
+[*]RimWorld 1.6 (also runs on 1.7). Every DLC is supported but none is required. It has mostly been played with all of them.
+[*]No other mods needed, not even Harmony.
+[*]An AI app that supports MCP servers over HTTP, such as Claude Code or Claude Desktop, and an account with that AI service. [b]The AI's usage is billed by your AI provider, not by this mod.[/b] Long sessions use a lot of it.
 [/list]
 
-[h2]Connecting[/h2]
-Start RimWorld with the mod enabled, then point your agent at [b]http://localhost:9790/mcp[/b].
+[h2]Quick start[/h2]
+[olist]
+[*]Subscribe, enable [b]Persona Core[/b] in the mod list, and start RimWorld.
+[*]Connect your AI app to [b]http://localhost:9790/mcp[/b] (examples below).
+[*]Load a save or stay at the main menu, then ask the AI something like: [i]"Load my latest save and get this colony through winter."[/i]
+[*]Open http://localhost:9790/ in your browser to watch what it does.
+[/olist]
 
 Claude Code:
 [code]claude mcp add --transport http rimworld http://localhost:9790/mcp[/code]
 
-Claude Desktop (needs Node.js), in claude_desktop_config.json:
+Claude Desktop (needs Node.js). Add to claude_desktop_config.json:
 [code]{ "mcpServers": { "rimworld": { "command": "npx", "args": ["mcp-remote", "http://localhost:9790/mcp"] } } }[/code]
 
-Agents that can't use MCP prompts or resources can read the guides at [b]http://localhost:9790/guides[/b].
+Other agents: add an MCP server with the HTTP transport at the same address. Agents that can only fetch web pages can read the guides at http://localhost:9790/guides.
 
-[h2]Fair play and safety[/h2]
+[h2]Fair play[/h2]
+Without Development mode, the AI plays by the same rules you do. It places blueprints that colonists build, can't see under the fog of war, and can't use unresearched buildings. Debug tools (instant building, spawning, ultrafast speed) only work when you turn on Development mode [b]and[/b] allow them in the mod settings.
+
+[h2]Settings[/h2]
+Options > Mod settings > Persona Core:
 [list]
-[*]Without Development mode, the AI can only do what a player could: blueprints, not instant building; nothing hidden under fog; no unresearched buildings.
-[*]The server only listens on your own PC (localhost) and never connects to the internet itself. Your AI client does talk to its provider.
-[*]There is no login on the local server, so other programs on your PC can also send it commands. Don't run it on a machine you don't trust.
-[*]The port, auto-pause on threats, combat AI and debug tools can all be changed in Options > Mod settings > Persona Core.
+[*]the server port
+[*]auto-pause when a threat arrives
+[*]keep running in the background
+[*]the combat AI (auto, manual or off) and how aggressive it is
+[*]debug and log tools
+[*]what the AI log records
+[/list]
+
+[h2]Safety and privacy[/h2]
+[list]
+[*]The server only listens on your own PC (localhost). The mod itself never connects to the internet; your AI app talks to its provider as usual.
+[*]The local server has no password, so other programs on your PC could also send it commands. Only run it on a computer you trust.
+[*]Safe to add to an existing save. If you later remove it, the save will show a harmless one-time "could not find class" error when it loads.
+[/list]
+
+[h2]FAQ[/h2]
+[b]Does it work with ChatGPT, Gemini or local models?[/b]
+It should work with any app or agent framework that can connect to an MCP server over HTTP. Claude Code is the one tested most so far. Reports on other agents are welcome on GitHub.
+
+[b]Is it any good at RimWorld?[/b]
+It's surprisingly competent at building and logistics, and occasionally baffling. Save often. It's also a lot of fun to watch.
+
+[b]Does it work with other mods?[/b]
+Usually, yes. The AI looks buildings, floors and materials up from the game's own database, so modded content shows up too. Mods that replace core systems (jobs, work tabs, combat) are untested.
+
+[b]Can I play alongside it?[/b]
+Yes. The game is yours to click on at any time, and the AI sees your changes the next time it looks. In a fight, an order you give a colonist yourself takes them out of the combat AI's hands for 20 seconds.
+
+[h2]Known limits[/h2]
+[list]
+[*]Experimental. Expect the odd wrong call and keep backups of saves you care about.
+[*]Some systems are only partly covered, such as Anomaly containment and gravships.
+[*]The combat AI does not use grenades or psycasts yet.
 [/list]
 
 [h2]Source, bugs and licence[/h2]
-Source code, issues and the full tool list: [url=https://github.com/JoeOlmond/ClaudeBridge]github.com/JoeOlmond/ClaudeBridge[/url]
+Source code, the full tool list and bug reports: [url=https://github.com/JoeOlmond/ClaudeBridge]github.com/JoeOlmond/ClaudeBridge[/url]
 
-Licensed under [url=https://creativecommons.org/licenses/by/4.0/]CC BY 4.0[/url]. You may copy, modify and reuse it for anything, as long as you credit Joe Olmond and link to the repository.
+Licensed under [url=https://creativecommons.org/licenses/by/4.0/]CC BY 4.0[/url]. Copy, change and reuse it for anything, as long as you credit Joe Olmond and link to the repository.
 
 [i]An unofficial fan project. Not affiliated with or endorsed by Anthropic or Ludeon Studios.[/i]
