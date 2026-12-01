@@ -1,0 +1,17 @@
+# Build output (the shipped DLL in 1.6/Assemblies is tracked on purpose so the folder stays a working mod)
+bin/
+obj/
+.vs/
+*.user
+
+# Old hand-made backups from before version control
+Backup_*/
+Source_backup_*/
+
+# Written by the Workshop uploader; keep it locally, it is per-uploader
+# (remove this line if you want it tracked)
+# About/PublishedFileId.txt
+
+# Personal Claude skills and playthrough notes (kept local, not published)
+Skills/
+claude/

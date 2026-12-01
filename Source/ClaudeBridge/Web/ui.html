@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Claude Bridge · Live view</title>
+<style>
+  :root { --bg:#12161b; --panel:#1a2027; --panel2:#202833; --line:#2c3643; --fg:#e6ebf0; --mut:#8b98a6; --acc:#e3a23b; --ok:#6fcf7a; --bad:#ef6b6b; --blue:#5aa9e6; --purple:#b392f0; }
+  @media (prefers-color-scheme: light) { :root { --bg:#f3f5f8; --panel:#ffffff; --panel2:#eef1f5; --line:#d6dce4; --fg:#1c232b; --mut:#5d6b7a; --acc:#b86e00; --ok:#1f8a3a; --bad:#c0392b; --blue:#1769aa; --purple:#6f42c1; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.45 system-ui,Segoe UI,sans-serif; }
+  header { background:var(--panel); border-bottom:1px solid var(--line); padding:10px 16px; }
+  @media (min-width:980px) and (min-height:640px) { header { position:sticky; top:0; z-index:5; } }
+  .row { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  h1 { font-size:16px; margin:0; } .dot { width:9px; height:9px; border-radius:50%; background:var(--bad); display:inline-block; } .dot.on { background:var(--ok); box-shadow:0 0 6px var(--ok); }
+  .chip { background:var(--panel2); border:1px solid var(--line); border-radius:999px; padding:2px 10px; font-size:12px; color:var(--mut); }
+  .now { margin-top:8px; background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:8px 12px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .now b { color:var(--acc); } .spin { width:12px; height:12px; border:2px solid var(--acc); border-top-color:transparent; border-radius:50%; animation:sp 0.8s linear infinite; } @keyframes sp { to { transform:rotate(360deg); } }
+  .bar { height:6px; background:var(--line); border-radius:3px; overflow:hidden; width:160px; } .bar i { display:block; height:100%; background:var(--acc); }
+  nav { display:flex; gap:4px; margin-top:8px; } nav button { background:none; border:none; color:var(--mut); padding:6px 14px; border-radius:6px; cursor:pointer; font:inherit; } nav button.on { background:var(--panel2); color:var(--fg); border:1px solid var(--line); }
+  main { padding:14px 16px; max-width:1500px; margin:0 auto; } .hide { display:none !important; }
+  .tools { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px; }
+  input, select, button.b { background:var(--panel); color:var(--fg); border:1px solid var(--line); border-radius:6px; padding:5px 9px; font:inherit; } button.b { cursor:pointer; } button.b:hover { border-color:var(--acc); }
+  label.f { display:inline-flex; gap:5px; align-items:center; background:var(--panel); border:1px solid var(--line); border-radius:999px; padding:3px 11px; cursor:pointer; font-size:13px; } label.f input { display:none; } label.f.on { border-color:var(--acc); color:var(--acc); }
+  .feed { display:flex; flex-direction:column; gap:6px; }
+  .e { background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--line); border-radius:8px; padding:8px 12px; }
+  .e.change { border-left-color:var(--ok); } .e.design { border-left-color:var(--purple); } .e.look { border-left-color:var(--blue); opacity:.92; } .e.time { border-left-color:var(--acc); } .e.error { border-left-color:var(--bad); }
+  .e.future { opacity:.35; } .e .top { display:flex; gap:6px 10px; align-items:baseline; flex-wrap:wrap; } .e .t { color:var(--mut); font-size:12px; white-space:nowrap; min-width:64px; } .e .txt { flex:1 1 280px; } .e.look .txt { color:var(--mut); }
+  .e.error .txt { color:var(--bad); } .e .det { margin:4px 0 0 74px; color:var(--mut); font-size:12.5px; } .e .det div { margin:1px 0; } .e .det .w { color:var(--acc); } .e .det .tw { color:#d98a3a; }
+  .tag { font-size:11px; padding:1px 7px; border-radius:999px; border:1px solid var(--line); color:var(--mut); cursor:pointer; } .tag:hover { color:var(--acc); border-color:var(--acc); }
+  .raw { margin:6px 0 0 74px; font:11.5px ui-monospace,Consolas,monospace; background:var(--panel2); padding:8px; border-radius:6px; white-space:pre-wrap; word-break:break-all; max-height:220px; overflow:auto; color:var(--mut); }
+  .grp { background:none; border:1px dashed var(--line); } .grp .txt { color:var(--mut); }
+  .split { display:grid; grid-template-columns:260px 1fr; gap:14px; } @media (max-width:900px) { .split { grid-template-columns:1fr; } }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:12px; margin-bottom:12px; } .card h3 { margin:0 0 8px; font-size:13px; text-transform:uppercase; letter-spacing:.05em; color:var(--mut); }
+  .li { padding:7px 10px; border-radius:6px; cursor:pointer; border:1px solid transparent; } .li:hover { background:var(--panel2); } .li.on { background:var(--panel2); border-color:var(--acc); } .li small { color:var(--mut); display:block; }
+  canvas { max-width:100%; background:#0d1410; border-radius:6px; image-rendering:pixelated; display:block; } table { border-collapse:collapse; width:100%; font-size:13px; } td, th { text-align:left; padding:4px 8px; border-bottom:1px solid var(--line); vertical-align:top; } th { color:var(--mut); font-weight:500; }
+  .leg { display:flex; flex-wrap:wrap; gap:4px 12px; font-size:12px; color:var(--mut); margin-top:8px; } .leg i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:4px; vertical-align:-1px; }
+  .warn { color:var(--acc); font-size:13px; margin:3px 0; } .twarn { color:#d98a3a; font-size:13px; margin:3px 0; } .okt { color:var(--ok); font-size:13px; } .mut { color:var(--mut); }
+  pre.j { font:11.5px ui-monospace,Consolas,monospace; background:var(--panel2); padding:10px; border-radius:6px; overflow:auto; max-height:360px; }
+  .scrub { display:flex; gap:10px; align-items:center; flex:1; min-width:260px; } .scrub input[type=range] { flex:1; }
+  .empty { color:var(--mut); padding:30px; text-align:center; }
+  .mapsplit { grid-template-columns:1fr 300px; } @media (max-width:1000px) { .mapsplit { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="row">
+    <h1>Claude Bridge · live view</h1>
+    <span class="dot" id="dot" title="connection"></span><span class="chip" id="conn">connecting…</span>
+    <span class="chip" id="date">–</span><span class="chip" id="speed">–</span><span class="chip" id="cols">–</span><span class="chip" id="mode" title="bridge mode">–</span><span class="chip" id="ver">–</span>
+  </div>
+  <div class="now" id="now"><span class="mut">Waiting for the first action…</span></div>
+  <nav><button class="on" data-tab="activity">Activity</button><button data-tab="designs">Designs</button><button data-tab="map">Map</button></nav>
+</header>
+<main>
+  <section id="tab-activity">
+    <div class="tools">
+      <label class="f on" data-k="change"><input type="checkbox" checked>Changes</label>
+      <label class="f on" data-k="design"><input type="checkbox" checked>Designs</label>
+      <label class="f on" data-k="time"><input type="checkbox" checked>Time</label>
+      <label class="f on" data-k="look"><input type="checkbox" checked>Lookups</label>
+      <label class="f on" data-k="error"><input type="checkbox" checked>Errors</label>
+      <input id="q" placeholder="search the log…" style="min-width:200px">
+      <label class="f on" id="grp"><input type="checkbox" checked>group lookups</label>
+      <label class="f on" id="auto"><input type="checkbox" checked>follow live</label>
+      <button class="b" id="clear">clear view</button>
+    </div>
+    <div class="tools"><div class="scrub"><span class="mut">Replay:</span><input type="range" id="scrub" min="0" max="0" value="0"><span id="scrubl" class="mut">live</span><button class="b" id="live">live</button></div></div>
+    <div class="feed" id="feed"><div class="empty">No activity yet. Everything the AI does will appear here, in plain English.</div></div>
+  </section>
+
+  <section id="tab-designs" class="hide">
+    <div class="split">
+      <div><div class="card"><h3>Designs</h3><div id="dlist"><span class="mut">none yet</span></div></div></div>
+      <div id="dview"><div class="empty">Pick a design to see it, its warnings and its history.</div></div>
+    </div>
+  </section>
+
+  <section id="tab-map" class="hide">
+    <div class="tools">
+      x <input id="mx" type="number" style="width:80px"> z <input id="mz" type="number" style="width:80px"> w <input id="mw" type="number" value="100" style="width:70px"> h <input id="mh" type="number" value="80" style="width:70px">
+      <button class="b" id="mgo">go</button><button class="b" id="mcol">colonists</button><label class="f on" id="mlive"><input type="checkbox" checked>refresh</label>
+      <label class="f on" id="mover"><input type="checkbox" checked>show AI actions</label><span class="mut" id="mhover"></span>
+    </div>
+    <div class="split mapsplit">
+      <div><canvas id="mapc"></canvas><div class="leg" id="mleg"></div></div>
+      <div><div class="card"><h3>Under the cursor</h3><div id="mside" class="mut">Move over the map, click to pin.</div></div></div>
+    </div>
+  </section>
+</main>
+<script>
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const S = { entries: [], latest: 0, filt: { change: 1, design: 1, time: 1, look: 1, error: 1 }, q: '', group: true, follow: true, scrub: null, status: {}, tab: 'activity', dsel: null, designs: [], map: null, viewFrom: 0, pin: null, offline: false };
+const KIND_ICON = { change: '🔨', design: '📐', look: '👁', time: '⏱', error: '⚠' };
+
+// ---------------------------------------------------------------- polling
+async function jget(u) { const r = await fetch(u); if (!r.ok) throw new Error(r.status); return r.json(); }
+async function loop() {
+  let first = true;
+  for (;;) {
+    try {
+      const j = await jget('/api/activity?' + (first ? 'since=-1&limit=400' : 'since=' + S.latest + '&wait=20'));
+      first = false; S.offline = false;
+      if (j.entries.length) { S.entries.push(...j.entries); S.latest = j.latest; if (S.entries.length > 4000) S.entries.splice(0, S.entries.length - 4000); renderFeed(); }
+      else if (j.latest > S.latest) S.latest = j.latest;
+      S.status = j.status || S.status; renderStatus();
+    } catch (e) { S.offline = true; renderStatus(); await new Promise(r => setTimeout(r, 2000)); }
+  }
+}
+setInterval(async () => { try { S.status = await jget('/api/status'); S.offline = false; renderStatus(); } catch { S.offline = true; renderStatus(); } }, 1500);
+
+// ---------------------------------------------------------------- header / now
+function renderStatus() {
+  const s = S.status, on = !S.offline;
+  $('#dot').className = 'dot' + (on ? ' on' : ''); $('#conn').textContent = on ? 'connected' : 'bridge not reachable (is RimWorld running?)';
+  $('#date').textContent = s.date || (s.program_state || '–'); $('#speed').textContent = s.paused ? 'paused' : (s.speed || '–'); $('#cols').textContent = s.colonists != null ? s.colonists + ' colonists' : '–';
+  $('#mode').textContent = (s.mode || '–').split(':')[0]; $('#mode').title = s.mode || ''; $('#ver').textContent = s.version ? 'bridge ' + s.version + ' · ' + s.tools + ' tools' : '–';
+  const now = $('#now'); let h = '';
+  if (s.running) h += `<span class="spin"></span><b>Now:</b> ${esc(s.running.text)} <span class="mut">(${s.running.seconds}s)</span>`;
+  else { const last = S.entries[S.entries.length - 1]; h += last ? `<b>Last action:</b> ${esc(last.text)} <span class="mut">${ago(last.time)}</span>` : '<span class="mut">Waiting for the first action…</span>'; }
+  const run = s.run; if (run && run.active) h += ` <span class="bar"><i style="width:${Math.min(100, 100 * (run.done_hours || 0) / (run.hours || 1))}%"></i></span><span class="mut">${run.done_hours || 0}/${run.hours} h at ${esc(run.speed)}</span>`;
+  (s.waiting || []).slice(0, 3).forEach(w => h += ` <span class="chip">waiting: ${esc(w)}</span>`);
+  now.innerHTML = h;
+}
+function ago(t) { const d = (Date.now() - new Date(t)) / 1000; return d < 60 ? Math.round(d) + 's ago' : d < 3600 ? Math.round(d / 60) + 'm ago' : new Date(t).toLocaleTimeString(); }
+
+// ---------------------------------------------------------------- feed
+function passes(e) { if (!S.filt[e.kind]) return false; if (S.q && !(e.text + ' ' + e.tool + ' ' + e.details.join(' ')).toLowerCase().includes(S.q)) return false; return true; }
+function entryHtml(e, future) {
+  const t = new Date(e.time).toLocaleTimeString([], { hour12: false });
+  const det = e.details.map(d => `<div class="${d.startsWith('warning') ? 'w' : d.startsWith('terrain') ? 'tw' : ''}">${esc(d)}</div>`).join('');
+  const area = e.area ? `<span class="tag" data-area="${e.area.join(',')}" title="show on the map">📍 ${e.area[0] === e.area[2] && e.area[1] === e.area[3] ? e.area[0] + ',' + e.area[1] : 'x' + e.area[0] + '..' + e.area[2] + ' z' + e.area[1] + '..' + e.area[3]}</span>` : '';
+  const des = e.design ? `<span class="tag" data-design="${esc(e.design)}" title="open design">📐 ${esc(e.design)}</span>` : '';
+  return `<div class="e ${e.kind}${future ? ' future' : ''}" data-seq="${e.seq}"><div class="top"><span class="t" title="${esc(e.date)}">${t}</span><span>${KIND_ICON[e.kind] || ''}</span><span class="txt">${esc(e.text)}</span>${des}${area}<span class="tag" data-raw="${e.seq}">${e.ms}ms · raw</span></div>${det ? `<div class="det">${det}</div>` : ''}</div>`;
+}
+function renderFeed() {
+  const feed = $('#feed'); const lim = S.scrub; const list = S.entries.map((e, i) => ({ e, i })).filter(x => passes(x.e));
+  if (!list.length) { feed.innerHTML = '<div class="empty">Nothing matches the filters yet.</div>'; updScrub(); return; }
+  let html = '', run = [];
+  const flush = () => { if (!run.length) return; if (run.length < 3 || !S.group) html += run.map(x => entryHtml(x.e, lim != null && x.i > lim)).join(''); else html += `<details class="e look grp"><summary class="txt">👁 ${run.length} lookups: ${esc([...new Set(run.map(x => x.e.text))].slice(0, 3).join(' · '))}…</summary>${run.map(x => entryHtml(x.e, lim != null && x.i > lim)).join('')}</details>`; run = []; };
+  for (const x of list.slice(-700)) { if (x.e.kind === 'look') run.push(x); else { flush(); html += entryHtml(x.e, lim != null && x.i > lim); } }
+  flush(); feed.innerHTML = html; updScrub();
+  if (S.follow && lim == null) window.scrollTo(0, document.body.scrollHeight);
+}
+function updScrub() { const r = $('#scrub'); r.max = Math.max(0, S.entries.length - 1); if (S.scrub == null) r.value = r.max; $('#scrubl').textContent = S.scrub == null ? 'live' : '#' + S.entries[S.scrub]?.seq + ' · ' + new Date(S.entries[S.scrub]?.time).toLocaleTimeString([], { hour12: false }) + (S.entries[S.scrub]?.date ? ' · ' + S.entries[S.scrub].date : ''); }
+$('#scrub').oninput = e => { const v = +e.target.value; S.scrub = v >= S.entries.length - 1 ? null : v; renderFeed(); if (S.tab === 'map') drawMap(); };
+$('#live').onclick = () => { S.scrub = null; renderFeed(); if (S.tab === 'map') drawMap(); };
+$$('label.f[data-k]').forEach(l => l.onclick = ev => { ev.preventDefault(); const k = l.dataset.k; S.filt[k] = S.filt[k] ? 0 : 1; l.classList.toggle('on', !!S.filt[k]); renderFeed(); });
+$('#grp').onclick = ev => { ev.preventDefault(); S.group = !S.group; $('#grp').classList.toggle('on', S.group); renderFeed(); };
+$('#auto').onclick = ev => { ev.preventDefault(); S.follow = !S.follow; $('#auto').classList.toggle('on', S.follow); };
+$('#q').oninput = e => { S.q = e.target.value.toLowerCase(); renderFeed(); };
+$('#clear').onclick = () => { S.entries = []; renderFeed(); };
+document.addEventListener('click', ev => {
+  const t = ev.target.closest('[data-area],[data-design],[data-raw]'); if (!t) return;
+  if (t.dataset.area) { const [x1, z1, x2, z2] = t.dataset.area.split(',').map(Number); setTab('map'); const w = Math.max(60, x2 - x1 + 30), h = Math.max(44, z2 - z1 + 24); $('#mw').value = w; $('#mh').value = h; $('#mx').value = Math.round((x1 + x2) / 2 - w / 2); $('#mz').value = Math.round((z1 + z2) / 2 - h / 2); loadMap(); }
+  else if (t.dataset.design) { setTab('designs'); openDesign(t.dataset.design); }
+  else if (t.dataset.raw) { const e = S.entries.find(x => x.seq == t.dataset.raw); const el = t.closest('.e'); let r = el.querySelector('.raw'); if (r) { r.remove(); return; } r = document.createElement('div'); r.className = 'raw'; r.textContent = e.tool + ' ' + e.args + '\n\n→ ' + e.result; el.appendChild(r); }
+});
+
+// ---------------------------------------------------------------- tabs
+function setTab(t) { S.tab = t; $$('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === t)); ['activity', 'designs', 'map'].forEach(n => $('#tab-' + n).classList.toggle('hide', n !== t)); if (t === 'designs') loadDesigns(); if (t === 'map') loadMap(); }
+$$('nav button').forEach(b => b.onclick = () => setTab(b.dataset.tab));
+
+// ---------------------------------------------------------------- designs
+const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 360; };
+async function loadDesigns() {
+  try { S.designs = await jget('/api/designs'); } catch { return; }
+  $('#dlist').innerHTML = S.designs.length ? S.designs.map(d => `<div class="li${d.name === S.dsel ? ' on' : ''}" data-d="${esc(d.name)}"><b>${esc(d.name)}</b>${d.built ? ' <span class="chip">on the map</span>' : ''}${d.captured ? ' <span class="chip">captured</span>' : ''}<small>${d.zones} zones · ${d.versions} versions${d.updated ? ' · ' + ago(d.updated) : ''}</small></div>`).join('') : '<span class="mut">No designs yet. The AI creates them with design_create.</span>';
+  $$('#dlist .li').forEach(el => el.onclick = () => openDesign(el.dataset.d));
+}
+async function openDesign(name) {
+  S.dsel = name; await loadDesigns(); const box = $('#dview'); box.innerHTML = '<div class="empty">Loading…</div>';
+  let j; try { j = await jget('/api/design/' + encodeURIComponent(name)); } catch { box.innerHTML = '<div class="empty">Could not load (is a game running?).</div>'; return; }
+  const v = j.view; let html = `<div class="card"><h3>${esc(name)}</h3>`;
+  if (v) {
+    html += `<canvas id="dc"></canvas><div class="leg" id="dleg"></div>`;
+    html += `<div style="margin-top:8px" class="mut">${esc(v.layout || '')} · anchor ${v.anchor.x},${v.anchor.z} · ${v.reachable ? '<span class="okt">all rooms reachable</span>' : '<span class="warn">some rooms unreachable</span>'} · ${Object.entries(v.counts || {}).map(([k, n]) => n + ' ' + k.replace('_', ' ')).join(', ')}</div>`;
+  } else html += '<div class="mut">No picture yet (a game must be loaded).</div>';
+  html += '</div>';
+  if (v) {
+    html += `<div class="card"><h3>Warnings</h3>${(v.terrain_warnings || []).map(w => `<div class="twarn">⛰ ${esc(w)}</div>`).join('')}${(v.warnings || []).map(w => `<div class="warn">⚠ ${esc(w)}</div>`).join('')}${!(v.terrain_warnings || []).length && !(v.warnings || []).length ? '<div class="okt">No warnings</div>' : ''}</div>`;
+    html += `<div class="card"><h3>Rooms</h3><table><tr><th>name</th><th>type</th><th>floor</th></tr>${v.zones.map(z => `<tr><td>${esc(z.name)}</td><td>${esc(z.type)}${z.open ? ' (open)' : ''}${z.path ? ' (path)' : ''}</td><td>${esc(z.floor || '–')}</td></tr>`).join('')}</table></div>`;
+  }
+  html += `<div class="card"><h3>History (${j.history.length})</h3><table><tr><th>#</th><th>when</th><th>what</th></tr>${j.history.slice().reverse().map(h => `<tr><td>${h.index}</td><td>${new Date(h.time).toLocaleString()}</td><td><b>${esc(h.label)}</b> <span class="mut">${esc(h.summary || '')}</span></td></tr>`).join('')}</table></div>`;
+  html += `<details class="card"><summary class="mut">Design document (JSON)</summary><pre class="j">${esc(JSON.stringify(j.document, null, 1))}</pre></details>`;
+  box.innerHTML = html; if (v) drawDesign(v);
+}
+const TERR = { '^': '#555b63', '~': '#1f4f86', '-': '#3f86b8', '"': '#5b6b3a', '?': '#222', '#': '#7b3f3f', '!': '#6b3d6b' };
+function drawDesign(v) {
+  const cs = Math.max(4, Math.min(18, Math.floor(980 / v.w))), c = $('#dc'); c.width = v.w * cs; c.height = v.h * cs; const g = c.getContext('2d');
+  g.fillStyle = '#16251a'; g.fillRect(0, 0, c.width, c.height);
+  const Y = z => (v.h - 1 - z) * cs;
+  for (let k = 0; k < v.t.length; k++) { const x = k % v.w, z = (k / v.w) | 0; const tr = v.terrain && v.terrain[k]; if (tr && TERR[tr]) { g.fillStyle = TERR[tr]; g.fillRect(x * cs, Y(z), cs, cs); } }
+  const col = { '#': '#7b756e', '.': null, D: '#e0a040', a: '#4fc3c3', g: '#a0522d', w: '#e8d8a8', ':': '#35552f', ',': '#a89878' };
+  for (let k = 0; k < v.t.length; k++) { const ch = v.t[k]; if (ch === ' ') continue; const x = k % v.w, z = (k / v.w) | 0; let f = col[ch]; if (ch === '.') { const zi = v.zi[k], zz = v.zones[zi]; f = `hsl(${hue(zz ? zz.floor || zz.type : '')} 25% 38%)`; } g.fillStyle = f; g.fillRect(x * cs, Y(z), cs, cs); }
+  const seen = {};
+  v.items.forEach(i => { seen[i.def] = (seen[i.def] || 0) + 1; g.fillStyle = `hsl(${hue(i.def)} 55% 55%)`; g.fillRect(i.x * cs + 1, Y(i.z + i.h - 1) + 1, i.w * cs - 2, i.h * cs - 2); if (cs >= 8) { g.fillStyle = 'rgba(0,0,0,.6)'; g.font = Math.floor(cs * .6) + 'px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(i.def[0], (i.x + i.w / 2) * cs, Y(i.z + i.h - 1) + i.h * cs / 2); } });
+  const cen = v.zones.map(() => [0, 0, 0]); for (let k = 0; k < v.zi.length; k++) { const zi = v.zi[k]; if (zi >= 0) { cen[zi][0] += k % v.w; cen[zi][1] += (k / v.w) | 0; cen[zi][2]++; } }
+  g.font = 'bold 11px system-ui'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.strokeStyle = '#000'; g.lineWidth = 3;
+  v.zones.forEach((z, i) => { if (!cen[i][2]) return; const x = (cen[i][0] / cen[i][2] + .5) * cs, y = Y(cen[i][1] / cen[i][2]) - 6; g.strokeText(z.name, x, y); g.fillText(z.name, x, y); });
+  $('#dleg').innerHTML = Object.entries(seen).map(([d, n]) => `<span><i style="background:hsl(${hue(d)} 55% 55%)"></i>${esc(d)} ×${n}</span>`).join('') + (v.terrain ? '<span><i style="background:#555b63"></i>rock</span><span><i style="background:#1f4f86"></i>deep water</span><span><i style="background:#3f86b8"></i>shallow</span><span><i style="background:#5b6b3a"></i>marsh</span>' : '');
+}
+
+// ---------------------------------------------------------------- map
+const MCOL = { '.': '#2b3a2b', '^': '#4a4f56', '~': '#1c4a80', '-': '#3a7cae', '"': '#4a5a30', '?': '#101010', '#': '#9a948c', D: '#e0a040', B: '#b08a4a', p: '#5aa9e6', f: '#6f6a5f', c: '#ffffff', t: '#1f5a2a', '!': '#6b3d6b' };
+async function loadMap(keep) {
+  const q = ['x', 'z', 'w', 'h'].map(k => $('#m' + k).value !== '' ? k + '=' + $('#m' + k).value : '').filter(Boolean).join('&');
+  try { S.map = await jget('/api/map?' + q); } catch { return; } if (S.map.error) { $('#mhover').textContent = S.map.error; return; }
+  if (!keep || $('#mx').value === '') { $('#mx').value = S.map.x; $('#mz').value = S.map.z; }
+  $('#mw').value = S.map.w; $('#mh').value = S.map.h; try { S.designs = await jget('/api/designs'); } catch { } drawMap();
+}
+const MS = () => Math.max(4, Math.min(14, Math.floor(1000 / (S.map ? S.map.w : 100))));
+function drawMap() {
+  const m = S.map; if (!m || m.error) return; const cs = MS(), c = $('#mapc'); c.width = m.w * cs; c.height = m.h * cs; const g = c.getContext('2d');
+  m.rows.forEach((row, ri) => { for (let i = 0; i < row.length; i++) { g.fillStyle = MCOL[row[i]] || '#2b3a2b'; g.fillRect(i * cs, ri * cs, cs, cs); } });
+  const X = x => (x - m.x) * cs, Y = z => (m.z + m.h - 1 - z) * cs;
+  S.designs.forEach(d => { if (!d.anchor || !d.size) return; g.strokeStyle = '#e3a23b'; g.setLineDash([6, 4]); g.lineWidth = 1.5; g.strokeRect(X(d.anchor.x), Y(d.anchor.z + d.size.h - 1), d.size.w * cs, d.size.h * cs); g.setLineDash([]); g.fillStyle = '#e3a23b'; g.font = 'bold 11px system-ui'; g.fillText(d.name, X(d.anchor.x) + 4, Y(d.anchor.z + d.size.h - 1) + 13); });
+  if ($('#mover').classList.contains('on')) {
+    const lim = S.scrub == null ? S.entries.length - 1 : S.scrub; const list = S.entries.slice(0, lim + 1).filter(e => e.area).slice(-120);
+    list.forEach((e, i) => { const [x1, z1, x2, z2] = e.area; const a = 0.25 + 0.75 * (i / list.length); g.strokeStyle = e.kind === 'error' ? '#ef6b6b' : e.kind === 'look' ? `rgba(90,169,230,${a})` : e.kind === 'design' ? `rgba(179,146,240,${a})` : `rgba(111,207,122,${a})`; g.lineWidth = i === list.length - 1 ? 3 : 1.5; g.strokeRect(X(x1), Y(z2), (x2 - x1 + 1) * cs, (z2 - z1 + 1) * cs); });
+  }
+  if (S.pin) { g.strokeStyle = '#fff'; g.lineWidth = 2; g.strokeRect(X(S.pin[0]), Y(S.pin[1]), cs, cs); }
+  $('#mleg').textContent = m.legend + ' · yellow dashed = designs · purple/green/blue boxes = what the AI designed/changed/looked at';
+}
+function cellAt(ev) { const c = $('#mapc'), r = c.getBoundingClientRect(), cs = MS(); const sx = c.width / r.width; return [S.map.x + Math.floor((ev.clientX - r.left) * sx / cs), S.map.z + S.map.h - 1 - Math.floor((ev.clientY - r.top) * sx / cs)]; }
+function sideFor(cell) {
+  const [x, z] = cell; const row = S.map.rows[S.map.h - 1 - (z - S.map.z)], ch = row ? row[x - S.map.x] : '?';
+  const names = { '.': 'open ground', '^': 'rock', '~': 'deep water', '-': 'shallow water', '"': 'marsh', '?': 'fog / unseen', '#': 'wall', D: 'door', B: 'building', p: 'blueprint or frame', f: 'floor', c: 'colonist', t: 'tree', '!': 'unbuildable' };
+  const hits = S.entries.filter(e => e.area && x >= e.area[0] && x <= e.area[2] && z >= e.area[1] && z <= e.area[3]).slice(-8).reverse();
+  return `<b>${x}, ${z}</b> — ${names[ch] || ch}<div style="margin-top:8px">${hits.length ? hits.map(e => `<div style="margin:5px 0"><span class="mut">${new Date(e.time).toLocaleTimeString([], { hour12: false })}</span> ${KIND_ICON[e.kind]} ${esc(e.text)}</div>`).join('') : '<span class="mut">The AI has not touched this cell.</span>'}</div>`;
+}
+$('#mapc').onmousemove = ev => { if (!S.map || S.map.error) return; const c = cellAt(ev); $('#mhover').textContent = c[0] + ', ' + c[1]; if (!S.pin) $('#mside').innerHTML = sideFor(c); };
+$('#mapc').onclick = ev => { const c = cellAt(ev); S.pin = S.pin && S.pin[0] === c[0] && S.pin[1] === c[1] ? null : c; if (S.pin) $('#mside').innerHTML = sideFor(c); drawMap(); };
+$('#mgo').onclick = () => loadMap(true); $('#mcol').onclick = () => { $('#mx').value = ''; $('#mz').value = ''; loadMap(); };
+$('#mlive').onclick = ev => { ev.preventDefault(); $('#mlive').classList.toggle('on'); };
+$('#mover').onclick = ev => { ev.preventDefault(); $('#mover').classList.toggle('on'); drawMap(); };
+setInterval(() => { if (S.tab === 'map' && $('#mlive').classList.contains('on')) loadMap(true); if (S.tab === 'designs') loadDesigns(); }, 4000);
+
+loop();
+</script>
+</body>
+</html>

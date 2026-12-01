@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Colony Layout Generator</title>
+<style>
+  :root { --bg:#14181d; --panel:#1d232a; --line:#2c353f; --fg:#e4e8ec; --mut:#8d99a6; --acc:#e0a040; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.45 system-ui,sans-serif; }
+  .wrap { max-width:1200px; margin:0 auto; padding:16px; }
+  h1 { font-size:20px; margin:0 0 2px; } p.sub { color:var(--mut); margin:0 0 14px; }
+  .bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:12px; }
+  select,input,button { background:var(--panel); color:var(--fg); border:1px solid var(--line); border-radius:6px; padding:7px 10px; font:inherit; }
+  input { width:120px; } button { cursor:pointer; } button:hover { border-color:var(--acc); }
+  button.pri { background:var(--acc); color:#1a1205; border-color:var(--acc); font-weight:600; }
+  .main { display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:14px; }
+  @media (max-width:900px) { .main { grid-template-columns:1fr; } }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:12px; }
+  canvas { display:block; max-width:100%; background:#0f1a10; border-radius:4px; image-rendering:pixelated; }
+  .stat { display:flex; justify-content:space-between; border-bottom:1px solid var(--line); padding:3px 0; } .stat b { font-weight:600; }
+  .ok { color:#6fcf7a; } .bad { color:#ef6b6b; }
+  textarea { width:100%; height:200px; background:#10141a; color:#b8c4d0; border:1px solid var(--line); border-radius:6px; font:11px/1.35 ui-monospace,Consolas,monospace; padding:8px; resize:vertical; }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--mut); margin:14px 0 8px; }
+  .gal { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:10px; }
+  .gal .t { cursor:pointer; background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:6px; } .gal .t:hover { border-color:var(--acc); }
+  .gal .t span { display:block; color:var(--mut); font-size:12px; margin-top:4px; }
+  .leg { display:flex; flex-wrap:wrap; gap:4px 10px; font-size:12px; color:var(--mut); margin-top:8px; } .leg i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:4px; vertical-align:-1px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Colony Layout Generator <small style="color:var(--mut);font-weight:400">— demo</small></h1>
+  <p class="sub">Seeded procedural generation: layout algorithm &rarr; room types &rarr; materials &rarr; furniture &rarr; reachability check (auto-retry). No AI, no tokens.</p>
+  <div class="bar">
+    <select id="style"></select>
+    <label>Seed <input id="seed" type="number" value="1234"></label>
+    <button class="pri" id="rand">New random seed</button>
+    <button id="regen">Regenerate</button>
+    <button id="more">12 variations</button>
+  </div>
+  <div class="main">
+    <div class="card"><canvas id="cv"></canvas><div class="leg" id="leg"></div></div>
+    <div class="card">
+      <div id="stats"></div>
+      <h2>Plan sent to the bridge (JSON)</h2>
+      <textarea id="json" readonly></textarea>
+      <button id="copy" style="margin-top:6px">Copy JSON</button>
+    </div>
+  </div>
+  <h2>Variations (click one to open it)</h2>
+  <div class="gal" id="gal"></div>
+</div>
+<script src="generator.js"></script>
+<script>
+const COL = {
+  BlocksGranite:'#70757d', BlocksSlate:'#4b5058', Steel:'#9aa7b4', BlocksSandstone:'#c9ab72', BlocksMarble:'#d8d4cc', WoodLog:'#7a5230',
+  Concrete:'#8a8a84', TileGranite:'#8d9097', WoodPlankFloor:'#a2753f', TileSandstone:'#d9c48f', CarpetRed:'#9b3a3a', Hay:'#c8b45a', SterileTile:'#cfe3e8',
+};
+const ICOL = { Bed:'#5b7fb5', HospitalBed:'#f0f0f0', Stove:'#c05a2b', Table:'#8b6a3e', Lamp:'#ffe27a', Shelf:'#6e4f2a', Bench:'#b08a4a', Dresser:'#7a5b3a', Couch:'#7c4f8b', Tree:'#2f7a3a', Shrub:'#3f8f45', Fountain:'#4aa3d9', Campfire:'#ff8a2a' };
+const $ = id => document.getElementById(id);
+const styleSel = $('style');
+styleSel.innerHTML = '<option value="mixed">Mixed (random style)</option>' + Object.entries(STYLES).map(([k, s]) => `<option value="${k}">${s.name}</option>`).join('');
+
+function draw(cv, res, cs, grid) {
+  const L = res.L, b = bounds(L), m = 1, x0 = b.x0 - m, y0 = b.y0 - m, bw = b.w + 2 * m, bh = b.h + 2 * m;
+  cs = cs || Math.max(3, Math.min(16, Math.floor(900 / bw)));
+  cv.width = bw * cs; cv.height = bh * cs;
+  const g = cv.getContext('2d');
+  g.fillStyle = '#16251a'; g.fillRect(0, 0, cv.width, cv.height);
+  for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {
+    const gx = x0 + x, gy = y0 + y; if (gx < 0 || gy < 0 || gx >= W || gy >= H) continue;
+    const k = K(gx, gy), t = L.T[k]; let c = null;
+    if (t === WALL) c = COL[L.pal.wall]; else if (t === FLOOR) c = COL[L.rooms[L.room[k]].floor]; else if (t === DOOR) c = '#e0a040';
+    else if (t === YARD) c = '#35552f'; else if (t === PATH) c = '#5a4d36';
+    if (c) { g.fillStyle = c; g.fillRect(x * cs, y * cs, cs, cs); }
+    if (grid && cs >= 10 && t !== E) { g.strokeStyle = 'rgba(0,0,0,.18)'; g.strokeRect(x * cs + .5, y * cs + .5, cs, cs); }
+  }
+  for (const i of L.items) {
+    g.fillStyle = ICOL[i.def] || '#fff'; g.fillRect((i.x - x0) * cs + 1, (i.y - y0) * cs + 1, i.w * cs - 2, i.h * cs - 2);
+    if (cs >= 12) { g.fillStyle = 'rgba(0,0,0,.65)'; g.font = `${Math.floor(cs * .7)}px system-ui`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(i.def[0], (i.x - x0 + i.w / 2) * cs, (i.y - y0 + i.h / 2) * cs + 1); }
+  }
+}
+
+function pickStyle(seed, offset = 0) {
+  const v = styleSel.value; if (v !== 'mixed') return v;
+  const ks = Object.keys(STYLES); return ks[((seed + offset) % ks.length + ks.length) % ks.length];
+}
+
+function show(style, seed) {
+  const res = generate(style, seed), plan = exportPlan(res), L = res.L;
+  draw($('cv'), res, 0, true);
+  const types = {}; L.rooms.forEach(r => types[r.type] = (types[r.type] || 0) + 1);
+  $('stats').innerHTML = [
+    ['Style', STYLES[style].name], ['Seed', seed], ['Footprint', plan.size.join(' × ')],
+    ['Rooms', Object.entries(types).map(([k, v]) => v + ' ' + k).join(', ')],
+    ['Materials', `${L.pal.wall} / ${L.pal.floor}`], ['Furniture items', L.items.length],
+    ['Attempts until valid', res.attempts],
+    ['Reachability', res.v.ok ? '<span class="ok">all rooms reachable</span>' : `<span class="bad">${res.v.unreachable} unreachable cells</span>`],
+    ['Plan size', JSON.stringify(plan).length + ' chars (~' + Math.round(JSON.stringify(plan).length / 4) + ' tokens)'],
+  ].map(([a, b]) => `<div class="stat"><span>${a}</span><b>${b}</b></div>`).join('');
+  $('json').value = JSON.stringify(plan);
+  $('seed').value = seed; styleSel.dataset.cur = style;
+}
+function gallery() {
+  const seed = +$('seed').value, gal = $('gal'); gal.innerHTML = '';
+  for (let i = 0; i < 12; i++) {
+    const s = seed + i + 1, st = pickStyle(s), res = generate(st, s), cv = document.createElement('canvas'), t = document.createElement('div');
+    t.className = 't'; draw(cv, res, Math.max(2, Math.floor(200 / (bounds(res.L).w + 2))), false);
+    cv.style.width = '100%'; t.appendChild(cv);
+    t.insertAdjacentHTML('beforeend', `<span>${STYLES[st].name} · seed ${s}</span>`);
+    t.onclick = () => { $('seed').value = s; if (styleSel.value !== 'mixed') styleSel.value = st; show(st, s); scrollTo({ top: 0, behavior: 'smooth' }); };
+    gal.appendChild(t);
+  }
+}
+$('leg').innerHTML = Object.entries(ICOL).map(([k, c]) => `<span><i style="background:${c}"></i>${k}</span>`).join('') + '<span><i style="background:#e0a040"></i>Door</span><span><i style="background:#35552f"></i>Yard</span>';
+const run = () => { const s = +$('seed').value | 0; show(pickStyle(s), s); };
+$('regen').onclick = run; styleSel.onchange = run; $('seed').onchange = run;
+$('rand').onclick = () => { $('seed').value = Math.floor(Math.random() * 1e6); run(); };
+$('more').onclick = gallery;
+$('copy').onclick = () => { $('json').select(); navigator.clipboard && navigator.clipboard.writeText($('json').value); };
+run(); gallery();
+</script>
+</body>
+</html>

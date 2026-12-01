@@ -1,0 +1,857 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zone Room Builder</title>
+<style>
+  :root { --bg:#14181d; --panel:#1d232a; --line:#2c353f; --fg:#e4e8ec; --mut:#8d99a6; --acc:#e0a040; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.45 system-ui,sans-serif; }
+  .wrap { max-width:1320px; margin:0 auto; padding:14px; }
+  h1 { font-size:20px; margin:0 0 2px; } p.sub { color:var(--mut); margin:0 0 10px; }
+  .main { display:grid; grid-template-columns:minmax(0,1fr) 380px; gap:12px; }
+  @media (max-width:980px) { .main { grid-template-columns:1fr; } }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:10px; }
+  .tools { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; align-items:center; }
+  button, select, input, textarea { background:#262e37; color:var(--fg); border:1px solid var(--line); border-radius:6px; padding:6px 9px; font:inherit; }
+  button { cursor:pointer; } button:hover { border-color:var(--acc); }
+  button.on, button.pri { background:var(--acc); color:#1a1205; border-color:var(--acc); font-weight:600; }
+  input[type=number] { width:86px; } label.chk { color:var(--mut); font-size:13px; display:inline-flex; gap:4px; align-items:center; }
+  canvas { display:block; width:100%; background:#0f1a10; border-radius:4px; cursor:crosshair; touch-action:none; }
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--mut); margin:14px 0 6px; }
+  .row { display:flex; gap:6px; margin-bottom:6px; align-items:center; } .row > label { width:62px; color:var(--mut); font-size:13px; } .row select { flex:1; min-width:0; }
+  textarea { width:100%; height:130px; font:12px/1.4 ui-monospace,Consolas,monospace; resize:vertical; }
+  .warn { color:#f0b45a; font-size:12.5px; margin:2px 0; } .okk { color:#6fcf7a; font-size:12.5px; }
+  .help { color:var(--mut); font-size:12px; } .help code { background:#10141a; padding:0 4px; border-radius:3px; color:#b8c4d0; }
+  details { margin-top:8px; } summary { cursor:pointer; color:var(--acc); font-size:13px; }
+  table.ref { border-collapse:collapse; width:100%; margin-top:6px; } table.ref td { border-top:1px solid var(--line); padding:3px 4px; vertical-align:top; font-size:12px; color:var(--mut); } table.ref td:first-child { white-space:nowrap; color:#b8c4d0; font-family:ui-monospace,Consolas,monospace; }
+  .leg { display:flex; flex-wrap:wrap; gap:3px 10px; font-size:12px; color:var(--mut); margin-top:6px; } .leg i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:4px; vertical-align:-1px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Zone Room Builder <small style="color:var(--mut);font-weight:400">— demo</small></h1>
+  <p class="sub">Draw zones by hand or generate whole bases from a short spec. Every zone is walled, doored and furnished by its rules; ranges, chances and seeds make each result different.</p>
+  <div class="main">
+    <div class="card">
+      <div class="tools" id="tools"></div>
+      <canvas id="cv"></canvas>
+      <div class="leg" id="leg"></div>
+    </div>
+    <div class="card">
+      <h2 style="margin-top:0">Procedural base generator</h2>
+      <textarea id="spec" spellcheck="false" style="height:150px"></textarea>
+      <div class="row"><label>Layout</label><select id="mode"><option value="blob">blob (rooms grow off each other)</option><option value="strip">strip (corridor spine)</option><option value="grid">grid (rows of rooms)</option><option value="scatter">scatter (separate huts)</option></select></div>
+      <div class="row"><label>Shapes</label><select id="shapes"><option value="rect">rectangles</option><option value="any">mixed shapes (ellipse/triangle/octagon)</option></select></div>
+      <div class="row"><label>Theme</label><select id="theme"></select></div>
+      <div class="row"><label>Layout seed</label><input type="number" id="lseed" value="101"><button class="pri" id="gen">Generate</button><button id="relayout">New layout</button></div>
+      <div class="row"><label>Paths</label><select id="pmode"><option value="tree" selected>tree (door to hub)</option><option value="loop">loop (tree + ring)</option><option value="hub">hub only</option><option value="none">none</option></select>
+        <select id="pwidth" title="path width" style="flex:0 0 64px"><option>1</option><option selected>3</option><option>5</option></select></div>
+      <div class="row"><label>Wander</label><input type="range" id="pwander" min="0" max="100" value="15" style="flex:1"><select id="pmat" style="flex:0 0 110px"></select></div>
+      <label class="chk"><input type="checkbox" id="proad"> road from the hub to the map edge</label>
+      <div class="help">Spec line: <code>type WxH [xCOUNT] [open] [door=side] [doortype=arch|gate|wide] [doorwidth=N] [shape=..] [near=type] [floor=..]</code>; sizes may be ranges like <code>5..7x6</code>.</div>
+
+      <h2>Selected zone</h2>
+      <div id="noSel" class="help">Draw with a tool (polygon: click points, double-click to finish) or click a zone with <b>Select</b> to edit or move it.</div>
+      <div id="editor" style="display:none">
+        <div class="row"><label>Type</label><select id="type"></select></div>
+        <div class="row"><label>Door</label><select id="door"><option>auto</option><option>left</option><option>right</option><option>top</option><option>bottom</option><option>none</option></select></div>
+        <div class="row"><label>Floor</label><select id="floor"></select></div>
+        <div class="row"><label>Open</label><label class="chk"><input type="checkbox" id="open"> no walls (outdoor yard)</label></div>
+        <div class="row" id="lwrow"><label>Width</label><select id="lwidth"><option>1</option><option>3</option><option>5</option></select></div>
+        <div class="tools"><button id="rot">Rotate triangle</button><button id="del">Delete zone</button></div>
+        <div class="help">Furniture rules</div>
+        <textarea id="rules" spellcheck="false"></textarea>
+        <div class="help" style="margin-top:6px">Door rules (optional, overrides the Door setting) — e.g. <code>ext side=bottom type=gate width=2</code>, <code>link kitchen type=arch width=3</code></div>
+        <textarea id="drules" spellcheck="false" style="height:70px"></textarea>
+      </div>
+
+      <h2>Furnishing</h2>
+      <div class="row"><label>Seed</label><input type="number" id="seed" value="7"><button id="reseed">Re-roll furnishing</button></div>
+      <label class="chk"><input type="checkbox" id="conn" checked> doors between touching zones (not same type)</label><br>
+      <label class="chk"><input type="checkbox" id="showz" checked> show zone outlines</label>
+      <div class="row" style="margin-top:6px"><label>Walls</label><select id="wall"></select></div>
+      <div id="warns" style="margin-top:8px"></div>
+
+      <details><summary>Rule reference (all options)</summary>
+        <div class="help" style="margin-top:6px">One rule per line: <code>Def[|Alt*weight] [size] tokens…</code>. <code>Bed|Bedroll*2</code> picks a def at random. Lines beginning with <code>#</code> are ignored. Rules run top to bottom.</div>
+        <table class="ref" id="ref"></table>
+        <div class="help" style="margin-top:10px"><b>Door rules</b> (one per line, per zone)</div>
+        <table class="ref" id="ref2"></table>
+        <div class="help" style="margin-top:10px"><b>Paths &amp; corridors</b>: the Path tool draws an open path, the Corridor tool a walled hallway (click points, double-click to finish; width 1/3/5). Auto paths are routed from every exterior door and open zone to the hub (a plaza zone, else the main entrance); hand-drawn paths count as part of the network and exterior doors turn to face them.</div>
+      </details>
+
+      <h2>Plan output</h2>
+      <textarea id="json" readonly style="height:100px"></textarea>
+      <button id="copy" style="margin-top:6px">Copy JSON</button>
+    </div>
+  </div>
+</div>
+<script>
+const GW = 64, GH = 44, CS = 14, N = GW * GH;
+const OUT = 0, WALL = 1, FLOOR = 2, DOOR = 3, YARD = 4, PATH = 5;
+const DKIND = { door: 1, arch: 2, gate: 3, wide: 4 };
+const DCOL = { 1: '#e0a040', 2: '#4fc3c3', 3: '#a0522d', 4: '#e8d8a8' };
+const $ = id => document.getElementById(id);
+const cv = $('cv'), g = cv.getContext('2d'); cv.width = GW * CS; cv.height = GH * CS;
+
+function RNG(seed) {
+  let a = seed >>> 0;
+  const next = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  return { next, int: (lo, hi) => lo + Math.floor(next() * (hi - lo + 1)), range: (lo, hi) => lo + next() * (hi - lo), chance: p => next() < p, pick: arr => arr[Math.floor(next() * arr.length)], shuffle: arr => { arr = arr.slice(); for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(next() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; } };
+}
+
+// ------------------------------------------------------------------ palettes, presets, themes
+const FLOORS = { Flagstone: '#9a9486', Brick: '#a4543f', Soil: '#6b5a34', Gravel: '#7d7a70', Dirt: '#7a6244', Hay: '#c8b45a', WoodPlankFloor: '#a2753f', TileSandstone: '#d9c48f', TileGranite: '#8d9097', TileMarble: '#e6e2da', Concrete: '#8a8a84', SteelPlate: '#8fa1b3', CarpetRed: '#9b3a3a', CarpetBlue: '#3f5f9b', SterileTile: '#cfe3e8' };
+const WALLS = { WoodLog: '#7a5230', BlocksGranite: '#70757d', BlocksSlate: '#4b5058', Steel: '#9aa7b4', BlocksSandstone: '#c9ab72', BlocksMarble: '#d8d4cc' };
+const ICOL = { EndTable:'#9a7b55', ResearchBench:'#4a9ad4', Chair:'#a07840', Bed:'#5b7fb5', Bedroll:'#6f8fb0', HospitalBed:'#f0f0f0', PrisonBed:'#8a8a99', Stove:'#c05a2b', Table:'#8b6a3e', Lamp:'#ffe27a', Shelf:'#6e4f2a', Bench:'#b08a4a', Dresser:'#7a5b3a', Couch:'#7c4f8b', Campfire:'#ff8a2a', Statue:'#d8d4cc', Tree:'#2f7a3a', Shrub:'#3f8f45', Fountain:'#4aa3d9', Plant:'#4caf50', Counter:'#b59a6a', Crate:'#8a6a3a', PoolTable:'#2e7d5b', TV:'#222', Throne:'#d4a017', Altar:'#c0c0d8', Candle:'#fff0a0', Toilet:'#cfd8dc', Planter:'#5d8a3a', Brazier:'#e65100' };
+const icol = def => { if (ICOL[def]) return ICOL[def]; let h = 0; for (const c of def) h = (h * 31 + c.charCodeAt(0)) >>> 0; return `hsl(${h % 360} 45% 55%)`; };
+
+const PRESETS = {
+  bedroom:  { floor: 'WoodPlankFloor', rules: 'Bed|Bedroll 1x2 wall:left pos=mid\nEndTable 1x1 beside:Bed|Bedroll chance=0.8\nDresser 1x1 wall:right pos=mid chance=0.7\nPlant 1x1 corner:any chance=0.3\nLamp 1x1 corner:any' },
+  barracks: { floor: 'Concrete', rules: 'Bed 1x2 wall:any n=4..8 gap=0\nLamp 1x1 near:Bed dist=2 n=2..3\nShelf 1x2 wall:any n=1..3 minarea=30' },
+  kitchen:  { floor: 'TileSandstone', rules: 'Stove 3x1 wall:any pos=rand\nTable 2x2 center offset:-1..1,-1..1 away:Stove:2\nChair 1x1 around:Table n=2..4\nCounter 2x1 wall:any n=0..2 away:Stove:1\nLamp 1x1 corner:any n=2' },
+  dining:   { floor: 'WoodPlankFloor', rules: 'Table 2..3x2 center offset:-2..2,-1..1\nChair 1x1 around:Table n=each\nCouch 2x1 wall:bottom n=1..2 pos=rand gap=1\nPlant 1x1 corner:any chance=0.5\nLamp 1x1 corner:any n=2' },
+  rec:      { floor: 'CarpetRed', rules: 'PoolTable 3x2 center offset:-2..2,-1..1\nChair 1x1 around:PoolTable n=4\nTV 2x1 wall:top pos=mid\nCouch 2x1 near:TV dist=4 away:TV:2 n=2\nStatue 1x1 corner:any chance=0.5\nLamp 1x1 corner:any n=2' },
+  hospital: { floor: 'SterileTile', rules: 'HospitalBed 1x2 wall:any n=2..4 gap=1\nVitalsMonitor 1x1 beside:HospitalBed n=each chance=0.6\nLamp 1x1 corner:any' },
+  storage:  { floor: 'Concrete', rules: 'Shelf 1x2 wall:any n=3..6 gap=0\nCrate 1x1 random n=0..3 minwall=2\nLamp 1x1 corner:any n=2' },
+  freezer:  { floor: 'Concrete', rules: 'Shelf 1x2 wall:any n=4..8 gap=0\nCooler 1x1 corner:any\nLamp 1x1 corner:any' },
+  workshop: { floor: 'Concrete', rules: 'Bench 3x1 wall:any n=2..3 gap=1\nChair 1x1 at:Bench.front n=each\nShelf 1x2 wall:any n=0..2\nLamp 1x1 corner:any' },
+  lab:      { floor: 'TileGranite', rules: 'ResearchBench 3x2 wall:top pos=mid\nChair 1x1 at:ResearchBench.front\nShelf 1x2 wall:any n=0..2 chance=0.7 away:ResearchBench:1\nLamp 1x1 corner:any' },
+  prison:   { floor: 'Concrete', rules: 'PrisonBed 1x2 wall:any n=1..2 gap=1\nToilet 1x1 corner:any\nLamp 1x1 corner:any' },
+  throne:   { floor: 'CarpetBlue', rules: 'Throne 1x1 wall:top pos=mid\nBrazier 1x1 near:Throne dist=3 n=2 mirror=x\nBanner 1x1 wall:any n=2..4 chance=0.7\nStatue 1x1 corner:any n=1..2' },
+  shrine:   { floor: 'TileMarble', rules: 'Altar 1x1 center\nCandle 1x1 around:Altar n=2..4\nStatue 1x1 corner:any chance=0.6' },
+  bath:     { floor: 'TileGranite', rules: 'Toilet 1x1 wall:any n=1..2\nSink 1x1 wall:any chance=0.8\nLamp 1x1 corner:any' },
+  greenhouse: { floor: 'Soil', rules: 'Planter 2x1 grid:3,2 minwall=1\nLamp 1x1 corner:any n=2' },
+  hall:     { floor: 'Concrete', rules: 'Lamp 1x1 wall:any n=2..4 gap=4' },
+  farm:     { floor: 'Soil', open: true, rules: '' },
+  dump:     { floor: 'Gravel', open: true, rules: '' },
+  pen:      { floor: 'Hay', open: true, rules: 'Trough 2x1 wall:any\nShrub 1x1 random n=0..3' },
+  garden:   { floor: 'Dirt', open: true, rules: 'Shrub 1x1 random density=0.06 gap=1\nTree 1x1 random n=2..5 gap=3\nFountain 2x2 center chance=0.5' },
+  plaza:    { floor: 'Concrete', open: true, rules: 'Campfire 1x1 center\nTree 1x1 wall:any n=3..6 gap=2\nBench 2x1 ring:3..4 n=4' },
+  empty:    { floor: 'Concrete', open: false, rules: '' },
+  path:     { floor: 'Dirt', open: true, rules: '' },
+  corridor: { floor: 'Concrete', open: false, rules: 'Lamp 1x1 wall:any n=2..6 gap=4' },
+};
+Object.values(PRESETS).forEach(p => { p.open = !!p.open; });
+const THEMES = {
+  rustic:     { path: 'Dirt', wall: ['WoodLog'], floors: { default: ['WoodPlankFloor', 'Hay'], kitchen: ['TileSandstone'], hospital: ['SterileTile'], storage: ['Dirt'], workshop: ['Concrete'], lab: ['TileGranite'] } },
+  stone:      { path: 'Flagstone', wall: ['BlocksGranite', 'BlocksSlate'], floors: { default: ['TileGranite', 'Concrete'], hospital: ['SterileTile'], rec: ['CarpetRed'], bedroom: ['WoodPlankFloor'] } },
+  desert:     { path: 'Gravel', wall: ['BlocksSandstone'], floors: { default: ['TileSandstone', 'WoodPlankFloor'], hospital: ['SterileTile'], bedroom: ['CarpetRed'], storage: ['Dirt'] } },
+  industrial: { path: 'Concrete', wall: ['Steel', 'BlocksSlate'], floors: { default: ['Concrete', 'SteelPlate'], hospital: ['SterileTile'], bedroom: ['Concrete'], lab: ['SteelPlate'] } },
+  luxury:     { path: 'Brick', wall: ['BlocksMarble'], floors: { default: ['TileMarble', 'CarpetRed', 'CarpetBlue'], hospital: ['SterileTile'], kitchen: ['TileSandstone'], storage: ['Concrete'] } },
+};
+const optList = (o, extra = '') => extra + Object.keys(o).map(k => `<option>${k}</option>`).join('');
+$('type').innerHTML = optList(PRESETS); $('floor').innerHTML = optList(FLOORS); $('wall').innerHTML = optList(WALLS);
+$('theme').innerHTML = '<option value="random">random</option>' + optList(THEMES);
+
+// ------------------------------------------------------------------ zones & shapes
+let zones = [], sel = -1, tool = 'select', drag = null, poly = [], nextId = 1, last = null, genInfo = '';
+function mkZone(kind, geo, type = 'empty', door = 'auto') {
+  const p = PRESETS[type] || PRESETS.empty;
+  return Object.assign({ id: nextId++, kind, type, door: type === 'corridor' ? 'none' : door, doors: '', floor: p.floor, open: p.open, rules: p.rules, rot: 0 }, geo);
+}
+// a "line" zone is a polyline with a width: an open path, or (type corridor) a walled hallway
+function rasterLine(z) {
+  const out = new Set(), th = ((z.width || 1) - 1) / 2 + 0.75, P = z.pts;
+  for (let s = 0; s < P.length - 1; s++) {
+    const [ax, ay] = P[s], [bx, by] = P[s + 1], dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+    for (let y = Math.max(0, Math.floor(Math.min(ay, by) - th)); y <= Math.min(GH - 1, Math.ceil(Math.max(ay, by) + th)); y++)
+      for (let x = Math.max(0, Math.floor(Math.min(ax, bx) - th)); x <= Math.min(GW - 1, Math.ceil(Math.max(ax, bx) + th)); x++) {
+        const px = x + 0.5, py = y + 0.5; let t = l2 ? ((px - ax) * dx + (py - ay) * dy) / l2 : 0; t = Math.max(0, Math.min(1, t));
+        if (Math.hypot(px - (ax + t * dx), py - (ay + t * dy)) <= th) out.add(y * GW + x);
+      }
+  }
+  return [...out];
+}
+function inside(z, px, py) {
+  if (z.kind === 'poly') { let c = false; const P = z.pts; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > py) !== (P[j][1] > py) && px < (P[j][0] - P[i][0]) * (py - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; }
+  const w = z.x1 - z.x0 + 1, h = z.y1 - z.y0 + 1;
+  if (z.kind === 'rect') return px > z.x0 && px < z.x1 + 1 && py > z.y0 && py < z.y1 + 1;
+  if (z.kind === 'ellipse') { const dx = (px - (z.x0 + w / 2)) / (w / 2), dy = (py - (z.y0 + h / 2)) / (h / 2); return dx * dx + dy * dy <= 1; }
+  let a = (px - z.x0) / w - 0.5, b = (py - z.y0) / h - 0.5;
+  for (let i = 0; i < (z.rot || 0); i++) [a, b] = [b, -a];
+  return b >= -0.5 && b <= 0.5 && Math.abs(a) <= (b + 0.5) / 2;
+}
+function raster(z) {
+  if (z.kind === 'line') return rasterLine(z);
+  let x0, y0, x1, y1;
+  if (z.kind === 'poly') { const xs = z.pts.map(p => p[0]), ys = z.pts.map(p => p[1]); x0 = Math.floor(Math.min(...xs)); x1 = Math.ceil(Math.max(...xs)); y0 = Math.floor(Math.min(...ys)); y1 = Math.ceil(Math.max(...ys)); }
+  else ({ x0, y0, x1, y1 } = z);
+  const out = [];
+  for (let y = Math.max(0, y0); y <= Math.min(GH - 1, y1); y++) for (let x = Math.max(0, x0); x <= Math.min(GW - 1, x1); x++) if (inside(z, x + 0.5, y + 0.5)) out.push(y * GW + x);
+  return out;
+}
+const label = z => `${z.type} #${z.id}`;
+
+// ------------------------------------------------------------------ rule language
+const SIZE = /^(\d+)(?:\.\.(\d+))?x(\d+)(?:\.\.(\d+))?$/;
+const REF = [
+  ['WxH  or  A..BxC..D', 'Footprint. Ranges pick a random size per item (e.g. 2..3x2).'],
+  ['wall:left|right|top|bottom|any', 'Against that wall. Long items run along the wall.'],
+  ['corner:tl|tr|bl|br|any', 'In a corner.'],
+  ['center', 'Near the zone centre (use offset / jitter to vary).'],
+  ['random', 'Anywhere free in the zone.'],
+  ['edge', 'Same as wall:any.'],
+  ['grid:sx,sy', 'On a regular lattice (every sx cols / sy rows); defaults to n=all. offset shifts the lattice.'],
+  ['ring:a..b', 'In a ring a..b cells from the centre, spread evenly around it.'],
+  ['around:Def', 'One per side of each Def item, facing it.'],
+  ['at:Def.side', 'On one side of Def: front, back, north, south, east, west, any.'],
+  ['beside:Def', 'Touching Def on any side.'],
+  ['near:Def dist=N', 'Within N cells of Def (default 2). Def may be Door.'],
+  ['away:Def:N', 'Constraint: at least N cells from every Def. Add to any rule.'],
+  ['offset:dx,dy', 'Shift the target. Each may be a range: offset:-3..3,-1..1 (random per item).'],
+  ['jitter=N', 'Randomly move the target up to N cells on both axes.'],
+  ['pos=mid|start|end|rand', 'Where along a wall.'],
+  ['n=K | n=lo..hi | n=each | n=all', 'How many. each = one per target, all = fill every candidate.'],
+  ['density=p', 'Count = p × zone cells (scatter things like shrubs).'],
+  ['chance=p', 'Each item only appears with probability p.'],
+  ['gap=N', 'Empty cells between items of this rule (default 1; 0 for relation rules).'],
+  ['rot=h|v|rand|auto', 'Force horizontal / vertical / either orientation.'],
+  ['mirror=x|y|xy', 'Also place a mirrored copy across the zone centre.'],
+  ['quad=nw|ne|sw|se|n|s|e|w|c', 'Only in that part of the zone.'],
+  ['xr=a..b  yr=a..b', 'Only within that percent range of the zone width / height.'],
+  ['minwall=N maxwall=N notwall', 'Distance from the nearest wall (0 = touching).'],
+  ['minarea=N maxarea=N minw=N minh=N', 'Only apply the rule to zones of at least / at most this size.'],
+  ['stuff=Material', 'Material carried into the exported plan.'],
+];
+$('ref').innerHTML = REF.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('');
+$('pmat').innerHTML = optList(FLOORS);
+const rngTok = (a, b) => [+a, +(b ?? a)];
+function parseRules(text, warn, zname) {
+  const out = [];
+  for (const raw of text.split('\n')) {
+    const l = raw.trim(); if (!l || l[0] === '#') continue;
+    const t = l.split(/\s+/);
+    const r = { defs: t[0].split('|').map(x => { const [d, w] = x.split('*'); return { def: d, w: w === undefined ? 1 : +w }; }), w: [1, 1], h: [1, 1], anchor: 'center', side: 'any', n: { kind: 'num', lo: 1, hi: 1 }, nSet: false, chance: 1, gap: 1, gapSet: false, pos: 'mid', off: [[0, 0], [0, 0]], jitter: 0, rot: 'auto', away: [], minwall: 0, maxwall: 99, raw: l };
+    for (const s of t.slice(1)) {
+      let m;
+      if ((m = s.match(SIZE))) { r.w = rngTok(m[1], m[2]); r.h = rngTok(m[3], m[4]); }
+      else if (s === 'center') r.anchor = 'center';
+      else if (s === 'random') r.anchor = 'random';
+      else if (s === 'edge') { r.anchor = 'wall'; r.side = 'any'; }
+      else if (s === 'notwall') r.minwall = 1;
+      else if (s === 'n=each') { r.n = { kind: 'each' }; r.nSet = true; }
+      else if (s === 'n=all') { r.n = { kind: 'all' }; r.nSet = true; }
+      else if ((m = s.match(/^n=(\d+)(?:\.\.(\d+))?$/))) { r.n = { kind: 'num', lo: +m[1], hi: +(m[2] ?? m[1]) }; r.nSet = true; }
+      else if ((m = s.match(/^(wall|corner):(\w+)$/))) { r.anchor = m[1]; r.side = m[2]; }
+      else if ((m = s.match(/^grid:(\d+),(\d+)$/))) { r.anchor = 'grid'; r.grid = [Math.max(1, +m[1]), Math.max(1, +m[2])]; }
+      else if ((m = s.match(/^ring:(\d+)(?:\.\.(\d+))?$/))) { r.anchor = 'ring'; r.ring = [+m[1], +(m[2] ?? m[1]) + 0.99]; }
+      else if ((m = s.match(/^offset:(-?\d+)(?:\.\.(-?\d+))?,(-?\d+)(?:\.\.(-?\d+))?$/))) r.off = [rngTok(m[1], m[2]), rngTok(m[3], m[4])];
+      else if ((m = s.match(/^jitter=(\d+)$/))) r.jitter = +m[1];
+      else if ((m = s.match(/^chance=([\d.]+)$/))) r.chance = +m[1];
+      else if ((m = s.match(/^density=([\d.]+)$/))) r.density = +m[1];
+      else if ((m = s.match(/^gap=(\d+)$/))) { r.gap = +m[1]; r.gapSet = true; }
+      else if ((m = s.match(/^pos=(\w+)$/))) r.pos = m[1];
+      else if ((m = s.match(/^rot=(\w+)$/))) r.rot = m[1];
+      else if ((m = s.match(/^mirror=(x|y|xy)$/))) r.mirror = m[1];
+      else if ((m = s.match(/^quad=(\w+)$/))) r.quad = m[1];
+      else if ((m = s.match(/^xr=(\d+)\.\.(\d+)$/))) r.xr = [+m[1] / 100, +m[2] / 100];
+      else if ((m = s.match(/^yr=(\d+)\.\.(\d+)$/))) r.yr = [+m[1] / 100, +m[2] / 100];
+      else if ((m = s.match(/^minwall=(\d+)$/))) r.minwall = +m[1];
+      else if ((m = s.match(/^maxwall=(\d+)$/))) r.maxwall = +m[1];
+      else if ((m = s.match(/^(minarea|maxarea|minw|minh)=(\d+)$/))) r[m[1]] = +m[2];
+      else if ((m = s.match(/^stuff=(\w+)$/))) r.stuff = m[1];
+      else if ((m = s.match(/^dist=(\d+)$/))) r.dist = +m[1];
+      else if ((m = s.match(/^(at|around|beside|near|away):([\w|]+)(?:[.:](\w+))?$/))) {
+        const defs = m[2].split('|');
+        if (m[1] === 'away') r.away.push({ defs, n: +m[3] || 2 });
+        else { r.rel = { kind: m[1], def: defs[0], defs, side: (m[3] || 'any').toLowerCase(), dist: 2 }; r.anchor = 'rel'; }
+      }
+      else warn.push(`${zname}: unknown token "${s}" in "${l}"`);
+    }
+    if (r.anchor === 'grid' && !r.nSet) r.n = { kind: 'all' };
+    if (r.rel) { if (r.dist) r.rel.dist = r.dist; if (!r.gapSet) r.gap = 0; }
+    out.push(r);
+  }
+  return out;
+}
+
+// door rules: ext / link / nolink lines
+const DOOR_REF = [
+  ['ext', 'An opening to the outside (or an open zone / path). Tokens: side=left|right|top|bottom|auto  type=door|arch|gate|wide  width=N  n=K  pos=mid|rand|start|end  toward=path|TYPE  away=TYPE'],
+  ['link TYPE', 'Opening(s) in the shared wall with touching zones of that type (or #id, or all). Same tokens: type= width= n= pos='],
+  ['nolink TYPE', 'No opening between this zone and those zones (overrides the automatic doors).'],
+  ['types', 'door = normal door · arch = open archway · gate = wide gate · wide = wide opening. Width > 1 makes a double door / broad opening.'],
+  ['placement', 'Openings sit mid-wall on straight runs, away from corners and other doors. With hand-drawn paths present, exterior doors face the nearest path.'],
+];
+function parseDoors(text, warn, zname) {
+  const out = [];
+  for (const raw of text.split('\n')) {
+    const l = raw.trim(); if (!l || l[0] === '#') continue;
+    const t = l.split(/\s+/), kind = t[0];
+    if (!['ext', 'link', 'nolink'].includes(kind)) { warn.push(`${zname}: unknown door rule "${l}"`); continue; }
+    const d = { kind, target: null, side: 'auto', type: 'door', width: 1, n: 1, pos: 'mid', toward: null, away: null };
+    t.slice(1).forEach((s, idx) => {
+      const m = s.match(/^(\w+)=([\w#]+)$/);
+      if (!m) { if (kind !== 'ext' && idx === 0) d.target = s; else warn.push(`${zname}: unknown door token "${s}"`); return; }
+      if (m[1] === 'width' || m[1] === 'n') d[m[1]] = Math.max(1, +m[2]); else if (m[1] in d && m[1] !== 'kind') d[m[1]] = m[2]; else warn.push(`${zname}: unknown door token "${s}"`);
+    });
+    if (!DKIND[d.type]) { warn.push(`${zname}: unknown door type "${d.type}"`); d.type = 'door'; }
+    if (kind !== 'ext' && !d.target) d.target = 'all';
+    out.push(d);
+  }
+  return out;
+}
+
+// relations between objects
+const OPP = { n: 's', s: 'n', e: 'w', w: 'e' };
+const SIDEWORD = { north: 'n', south: 's', east: 'e', west: 'w', up: 'n', down: 's', left: 'w', right: 'e' };
+function relate(c, t, rel) {
+  const ox = c.x < t.x + t.w && t.x < c.x + c.ww, oy = c.y < t.y + t.h && t.y < c.y + c.hh;
+  let side = null;
+  if (ox && c.y + c.hh === t.y) side = 'n'; else if (ox && c.y === t.y + t.h) side = 's';
+  else if (oy && c.x + c.ww === t.x) side = 'w'; else if (oy && c.x === t.x + t.w) side = 'e';
+  const along = side === 'n' || side === 's' ? c.cx - (t.x + t.w / 2) : c.cy - (t.y + t.h / 2);
+  if (rel.kind === 'near') {
+    const gx = Math.max(t.x - (c.x + c.ww), c.x - (t.x + t.w), 0), gy = Math.max(t.y - (c.y + c.hh), c.y - (t.y + t.h), 0), d = Math.max(gx, gy);
+    if (d > rel.dist) return null;
+    if (!side) { const dx = (t.x + t.w / 2) - c.cx, dy = (t.y + t.h / 2) - c.cy; side = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'w' : 'e') : (dy > 0 ? 'n' : 's'); } // facing target, so OPP(side) points at it
+    return { side, along: d };
+  }
+  if (!side) return null;
+  if (rel.kind === 'at') {
+    let want = rel.side;
+    if (want === 'front') want = t.face || 's'; else if (want === 'back') want = OPP[t.face || 's']; else want = SIDEWORD[want] || want;
+    if (want !== 'any' && want !== side) return null;
+  }
+  return { side, along };
+}
+function wallFace(c, S) {
+  if (S === 'left' && c.tl) return 'e'; if (S === 'right' && c.tr) return 'w'; if (S === 'top' && c.tt) return 's'; if (S === 'bottom' && c.tb) return 'n';
+  return c.tt ? 's' : c.tb ? 'n' : c.tl ? 'e' : c.tr ? 'w' : null;
+}
+
+// ------------------------------------------------------------------ build
+function build(silent) {
+  const R = RNG(+$('seed').value | 0);
+  const T = new Uint8Array(N), zid = new Int16Array(N).fill(-1), occ = new Int16Array(N).fill(-1), res = new Uint8Array(N);
+  const items = [], warn = [], cells = zones.map(raster);
+  const cen = zones.map((z, i) => { let sx = 0, sy = 0; cells[i].forEach(k => { sx += k % GW + 0.5; sy += (k / GW | 0) + 0.5; }); const n = Math.max(1, cells[i].length); return [sx / n, sy / n]; });
+  zones.forEach((z, i) => { if (!z.open) for (const k of cells[i]) if (zid[k] < 0) { zid[k] = i; T[k] = FLOOR; } });
+  const D8 = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]], D4 = D8.slice(0, 4);
+  const at = (x, y) => (x < 0 || y < 0 || x >= GW || y >= GH) ? -1 : y * GW + x;
+  const walls = [];
+  for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
+    const k = y * GW + x; if (T[k] === FLOOR) continue;
+    if (D8.some(([dx, dy]) => { const n = at(x + dx, y + dy); return n >= 0 && T[n] === FLOOR; })) { T[k] = WALL; walls.push([x, y]); }
+  }
+  zones.forEach((z, i) => { if (z.open && z.type !== 'path') for (const k of cells[i]) if (zid[k] < 0 && T[k] !== WALL) { zid[k] = i; T[k] = YARD; } });
+  const outdoors = k => k >= 0 && (T[k] === OUT || T[k] === YARD || T[k] === PATH);
+  const pz = new Uint8Array(N), dkind = new Uint8Array(N);   // pz: which hand-drawn path zone owns a PATH cell; dkind: opening type per door cell
+  zones.forEach((z, i) => { if (z.type === 'path') for (const k of cells[i]) if (T[k] === OUT) { T[k] = PATH; pz[k] = i + 1; } });
+  const manualPath = []; for (let k = 0; k < N; k++) if (T[k] === PATH) manualPath.push([k % GW + 0.5, (k / GW | 0) + 0.5]);
+  const doors = [], doorList = [];
+  const SIDE = { left: [-1, 0], right: [1, 0], top: [0, -1], bottom: [0, 1] };
+  const addDoor = (cs, type, meta) => { for (const [x, y] of cs) { T[y * GW + x] = DOOR; dkind[y * GW + x] = DKIND[type] || 1; doors.push([x, y]); } doorList.push({ cells: cs, type, ...meta }); };
+  const nearDoor = (cs, d) => cs.some(([x, y]) => doorList.some(o => o.cells.some(([cx, cy]) => Math.max(Math.abs(cx - x), Math.abs(cy - y)) <= d)));
+  const zdoors = zones.map(z => (z.doors && z.doors.trim()) ? parseDoors(z.doors, warn, label(z))
+    : (!z.open && z.door !== 'none') ? [{ kind: 'ext', side: z.door, type: 'door', width: 1, n: 1, pos: 'mid', toward: null, away: null }] : []);
+
+  // runs = straight stretches of wall that could hold an opening
+  const splitRuns = (arr, vert) => { const runs = []; arr.sort((p, q) => vert ? p.y - q.y : p.x - q.x); let cur = [arr[0]];
+    for (let j = 1; j < arr.length; j++) { const p = arr[j - 1], q = arr[j]; if ((vert ? q.y - p.y : q.x - p.x) === 1) cur.push(q); else { runs.push(cur); cur = [q]; } } runs.push(cur); return runs; };
+  const extRuns = (i, side) => {
+    const groups = {};
+    for (const [x, y] of walls) {
+      if (T[y * GW + x] !== WALL) continue;
+      for (const [dx, dy] of D4) {
+        const a = at(x - dx, y - dy), b = at(x + dx, y + dy);
+        if (a < 0 || b < 0 || zid[a] !== i || T[a] !== FLOOR || !outdoors(b)) continue;
+        if (side !== 'auto') { const s = SIDE[side]; if (!s || s[0] !== dx || s[1] !== dy) continue; }
+        const key = dx + ',' + dy + ',' + (dx ? x : y); (groups[key] = groups[key] || []).push({ x, y, dx, dy });
+      }
+    }
+    return Object.values(groups).flatMap(arr => splitRuns(arr, arr[0].dx !== 0));
+  };
+  const pickInRun = (run, width, pos) => {
+    const L = run.length; if (L < width) return null;
+    let lo = 0, hi = L - width; if (L >= width + 2) { lo = 1; hi = L - width - 1; }          // stay off the corners
+    const opts = []; for (let s = lo; s <= hi; s++) opts.push(s);
+    const centre = s => Math.abs(s + (width - 1) / 2 - (L - 1) / 2);
+    const ordered = pos === 'rand' ? R.shuffle(opts) : pos === 'start' ? opts : pos === 'end' ? opts.slice().reverse() : opts.slice().sort((a, b) => centre(a) - centre(b));
+    for (const s of ordered) { const cs = run.slice(s, s + width).map(c => [c.x, c.y]); if (!nearDoor(cs, 2)) return cs; }
+    return null;
+  };
+  const ptsFor = name => name === 'path' ? manualPath : zones.map((z, i) => z.type === name ? cen[i] : null).filter(Boolean);
+  const dist2 = (p, pts) => pts.reduce((m, q) => Math.min(m, Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1])), 1e9);
+
+  // exterior doors
+  zones.forEach((z, i) => {
+    if (z.open) return;
+    for (const spec of zdoors[i]) {
+      if (spec.kind !== 'ext') continue;
+      const toward = spec.toward || (!spec.away && manualPath.length ? 'path' : null), tp = toward ? ptsFor(toward) : null, ap = spec.away ? ptsFor(spec.away) : null;
+      for (let n = 0; n < spec.n; n++) {
+        const runs = extRuns(i, spec.side).filter(r => r.length >= spec.width);
+        if (!runs.length) { warn.push(`${label(z)}: no wall long enough for a ${spec.type} of width ${spec.width} (${spec.side})`); break; }
+        const score = run => { const m = run[run.length >> 1], o = [m.x + m.dx + 0.5, m.y + m.dy + 0.5]; let s = run.length + R.next() * 2;
+          if (tp && tp.length) s = -dist2(o, tp) + run.length * 0.1; if (ap && ap.length) s = dist2(o, ap); return s; };
+        runs.sort((a, b) => score(b) - score(a));
+        let done = false;
+        for (const run of runs) { const cs = pickInRun(run, spec.width, spec.pos); if (cs) { addDoor(cs, spec.type, { zi: i, ext: true, axis: run[0].dx ? 'v' : 'h', d: [run[0].dx, run[0].dy] }); done = true; break; } }
+        if (!done) { warn.push(`${label(z)}: no free spot for an exterior ${spec.type}`); break; }
+      }
+    }
+  });
+  // openings between touching zones
+  const pairGroups = {}, pairs = {};
+  for (const [x, y] of walls) {
+    if (T[y * GW + x] !== WALL) continue;
+    for (const [dx, dy] of [[1, 0], [0, 1]]) {
+      const a = at(x - dx, y - dy), b = at(x + dx, y + dy);
+      if (a < 0 || b < 0 || T[a] !== FLOOR || T[b] !== FLOOR || zid[a] === zid[b]) continue;
+      const za = Math.min(zid[a], zid[b]), zb = Math.max(zid[a], zid[b]), key = za + '_' + zb + '_' + (dx ? 'v' + x : 'h' + y);
+      (pairGroups[key] = pairGroups[key] || { za, zb, vert: !!dx, cells: [] }).cells.push({ x, y, dx, dy });
+    }
+  }
+  for (const key in pairGroups) { const G = pairGroups[key], pk = G.za + '_' + G.zb; splitRuns(G.cells, G.vert).forEach(r => { r.vert = G.vert; (pairs[pk] = pairs[pk] || []).push(r); }); }
+  const cfg = {};
+  zones.forEach((z, i) => { for (const d of zdoors[i]) if (d.kind !== 'ext') zones.forEach((o, j) => {
+    if (j === i || !(d.target === 'all' || d.target === o.type || d.target === '#' + o.id)) return;
+    const key = Math.min(i, j) + '_' + Math.max(i, j); if (!(key in cfg)) cfg[key] = d.kind === 'nolink' ? 'none' : d;
+  }); });
+  const defaultLink = { type: 'door', width: 1, n: 1, pos: 'mid' };
+  for (const pk in pairs) {
+    let c = cfg[pk]; const [za, zb] = pk.split('_').map(Number);
+    if (c === 'none') continue;
+    if (!c) { if (!$('conn').checked || zones[za].type === zones[zb].type) continue; c = defaultLink; }
+    const runs = pairs[pk].filter(r => r.length >= c.width).sort((a, b) => b.length - a.length);
+    let placed = 0;
+    for (let n = 0; n < c.n; n++) {
+      let ok = false;
+      for (const run of runs) { const cs = pickInRun(run, c.width, c.pos); if (cs) { addDoor(cs, c.type, { zi: za, zj: zb, axis: run.vert ? 'v' : 'h', d: [run.vert ? 1 : 0, run.vert ? 0 : 1] }); ok = true; placed++; break; } }
+      if (!ok) break;
+    }
+    if (!placed && c !== defaultLink) warn.push(`${label(zones[za])} ↔ ${label(zones[zb])}: no room for the requested opening`);
+  }
+  for (const [x, y] of doors) for (const [dx, dy] of D4) for (let s = 1; s <= 2; s++) { const n = at(x + dx * s, y + dy * s); if (n >= 0 && T[n] !== WALL) res[n] = 1; }
+
+  // ---- auto paths: route from every exterior door (and open zone) to a hub
+  const pmode = $('pmode').value, pw = +$('pwidth').value || 1;
+  if (pmode !== 'none') {
+    const noise = new Float32Array(N), wander = (+$('pwander').value || 0) / 100;
+    for (let k = 0; k < N; k++) noise[k] = R.next() * wander * 2 + ((k * 2654435761) >>> 0) % 1000 / 1e5;
+    const pass = k => { const t = T[k]; return (t === OUT || t === PATH || t === YARD) && occ[k] < 0; };
+    const route = (starts, goalFn, pcost) => {
+      const dist = new Float64Array(N).fill(1e9), prev = new Int32Array(N).fill(-1), h = [];
+      const push = (c, k) => { h.push([c, k]); let i = h.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (h[p][0] <= h[i][0]) break; [h[p], h[i]] = [h[i], h[p]]; i = p; } };
+      const pop = () => { const top = h[0], lastE = h.pop(); if (h.length) { h[0] = lastE; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < h.length && h[l][0] < h[m][0]) m = l; if (r < h.length && h[r][0] < h[m][0]) m = r; if (m === i) break; [h[m], h[i]] = [h[i], h[m]]; i = m; } } return top; };
+      for (const s of starts) { dist[s] = 0; push(0, s); }
+      while (h.length) {
+        const [c, k] = pop(); if (c > dist[k]) continue;
+        if (goalFn(k)) { const p = []; for (let q = k; q >= 0; q = prev[q]) p.push(q); return p; }
+        const x = k % GW, y = k / GW | 0;
+        for (const [dx, dy] of D4) { const n = at(x + dx, y + dy); if (n < 0 || !pass(n)) continue;
+          const nc = c + (T[n] === PATH ? pcost : T[n] === YARD ? 0.7 : 1 + noise[n]); if (nc < dist[n]) { dist[n] = nc; prev[n] = k; push(nc, n); } }
+      }
+      return null;
+    };
+    const mark = p => { const r = (pw - 1) >> 1; for (const k of p) { const x = k % GW, y = k / GW | 0; for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const n = at(x + dx, y + dy); if (n >= 0 && T[n] === OUT) T[n] = PATH; } } };
+    const ext = doorList.filter(o => o.ext), outOf = o => { const c = o.cells[o.cells.length >> 1]; return at(c[0] + o.d[0], c[1] + o.d[1]); };
+    const hubZone = zones.findIndex(z => z.type === 'plaza' && z.open);
+    let hubDoor = null;
+    if (hubZone < 0 && ext.length) { const pref = ext.filter(o => zones[o.zi].type === 'dining'), pool = pref.length ? pref : ext; hubDoor = pool.reduce((b, o) => cells[o.zi].length > cells[b.zi].length ? o : b); }
+    const hubPt = hubZone >= 0 ? cen[hubZone] : hubDoor ? [outOf(hubDoor) % GW + 0.5, (outOf(hubDoor) / GW | 0) + 0.5] : null;
+    if (hubPt) {
+      const man = k => Math.abs(k % GW + 0.5 - hubPt[0]) + Math.abs((k / GW | 0) + 0.5 - hubPt[1]);
+      if (hubDoor) { const k0 = outOf(hubDoor); if (k0 >= 0 && pass(k0)) mark([k0]); }
+      const goal = k => T[k] === PATH || (hubZone >= 0 && zid[k] === hubZone && T[k] === YARD);
+      const nodes = [];
+      for (const o of ext) { if (o === hubDoor) continue; const k = outOf(o); if (k >= 0 && pass(k)) nodes.push({ k, name: label(zones[o.zi]) }); else warn.push(`${label(zones[o.zi])}: door opens onto a blocked cell, no path`); }
+      zones.forEach((z, j) => {
+        if (!z.open || z.type === 'path' || j === hubZone) return;
+        const ys = cells[j].filter(k => T[k] === YARD); if (!ys.length) return;
+        nodes.push({ k: ys.reduce((b, k) => man(k) < man(b) ? k : b), name: label(z) });
+      });
+      nodes.sort((a, b) => man(a.k) - man(b.k));
+      for (const nd of nodes) { const p = route([nd.k], goal, 0.25); if (p) mark(p); else warn.push(`${nd.name}: no route for a path`); }
+      if (pmode === 'loop' && nodes.length >= 3) {
+        let best = null; for (let t = 0; t < 30; t++) { const a = R.pick(nodes), b = R.pick(nodes); const d = Math.abs(a.k % GW - b.k % GW) + Math.abs((a.k / GW | 0) - (b.k / GW | 0)); if (a !== b && (!best || d > best.d)) best = { a, b, d }; }
+        if (best && best.d >= 10) { const p = route([best.a.k], k => k === best.b.k, 0.9); if (p) mark(p); }
+      }
+      if ($('proad').checked) {
+        const starts = []; for (let k = 0; k < N; k++) if (T[k] === PATH || (hubZone >= 0 && zid[k] === hubZone && T[k] === YARD)) starts.push(k);
+        const p = starts.length ? route(starts, k => { const x = k % GW, y = k / GW | 0; return (x === 0 || y === 0 || x === GW - 1 || y === GH - 1) && T[k] === OUT; }, 0.2) : null;
+        if (p) mark(p);
+      }
+    }
+  }
+
+  const reach = () => { const seen = new Uint8Array(N), q = []; let cnt = 0;
+    for (let x = 0; x < GW; x++) for (const y of [0, GH - 1]) { const k = y * GW + x; if (outdoors(k) && occ[k] < 0 && !seen[k]) { seen[k] = 1; q.push(k); } }
+    for (let y = 0; y < GH; y++) for (const x of [0, GW - 1]) { const k = y * GW + x; if (outdoors(k) && occ[k] < 0 && !seen[k]) { seen[k] = 1; q.push(k); } }
+    while (q.length) { const k = q.pop(); if (T[k] === FLOOR || T[k] === YARD) cnt++; const x = k % GW, y = k / GW | 0;
+      for (const [dx, dy] of D4) { const n = at(x + dx, y + dy); if (n < 0 || seen[n] || occ[n] >= 0) continue; if (T[n] === WALL) continue; seen[n] = 1; q.push(n); } }
+    return { seen, cnt }; };
+
+  const rr = a => a[0] === a[1] ? a[0] : a[0] + Math.floor(R.next() * (a[1] - a[0] + 1));
+  const wpick = defs => { const tot = defs.reduce((s, d) => s + d.w, 0); if (tot <= 0) return defs[0].def; let v = R.next() * tot; for (const d of defs) { v -= d.w; if (v < 0) return d.def; } return defs[defs.length - 1].def; };
+
+  function applyRule(i, z, r, zi) {
+    if ((r.minarea && zi.area < r.minarea) || (r.maxarea && zi.area > r.maxarea) || (r.minw && zi.bw < r.minw) || (r.minh && zi.bh < r.minh)) return;
+    let relT = null;
+    if (r.rel) {
+      if (r.rel.def === 'Door') {
+        relT = [];
+        for (const [x, y] of doors) for (const [dx, dy] of D4) { const n = at(x + dx, y + dy); if (n >= 0 && zid[n] === i && (T[n] === FLOOR || T[n] === YARD)) { relT.push({ def: 'Door', x, y, w: 1, h: 1, face: dx > 0 ? 'e' : dx < 0 ? 'w' : dy > 0 ? 's' : 'n' }); break; } }
+      } else relT = items.filter(it => r.rel.defs.includes(it.def) && zid[it.y * GW + it.x] === i);
+      if (!relT.length) { warn.push(`${label(z)}: "${r.defs[0].def}" needs a ${r.rel.defs.join('|')} in this zone first (rules run top to bottom)`); return; }
+    }
+    let total = r.n.kind === 'each' ? (relT ? relT.length * (r.rel.kind === 'around' ? 4 : 1) : 1) : r.n.kind === 'all' ? 999 : rr([r.n.lo, r.n.hi]);
+    if (r.density) total = Math.max(1, Math.round(r.density * zi.area));
+    const [cxz, cyz] = cen[i], placed = [], used = {}, ringBase = R.next() * Math.PI * 2;
+    let ok = 0, wanted = 0;
+    const fits = (x, y, ww, hh) => {
+      let tl = false, tr = false, tt = false, tb = false, wd = 99;
+      for (let j = 0; j < hh; j++) for (let ii = 0; ii < ww; ii++) {
+        const xx = x + ii, yy = y + j; if (xx < 0 || yy < 0 || xx >= GW || yy >= GH) return null;
+        const k = yy * GW + xx;
+        if (zid[k] !== i || (T[k] !== FLOOR && T[k] !== YARD) || occ[k] >= 0 || res[k]) return null;
+        wd = Math.min(wd, zi.wd[k]);
+        const isW = n => T[n] === WALL || (z.open && zid[n] !== i);
+        if (isW(at(xx - 1, yy))) tl = true; if (isW(at(xx + 1, yy))) tr = true; if (isW(at(xx, yy - 1))) tt = true; if (isW(at(xx, yy + 1))) tb = true;
+      }
+      return { x, y, ww, hh, tl, tr, tt, tb, wd, cx: x + ww / 2, cy: y + hh / 2 };
+    };
+    const commit = (c, def, face) => {
+      const before = reach(); let fr = 0; const ks = [];
+      for (let j = 0; j < c.hh; j++) for (let ii = 0; ii < c.ww; ii++) { const k = (c.y + j) * GW + c.x + ii; ks.push(k); if (before.seen[k]) fr++; }
+      const idx = items.length; ks.forEach(k => occ[k] = idx);
+      if (reach().cnt !== before.cnt - fr) { ks.forEach(k => occ[k] = -1); return false; }
+      items.push({ def, x: c.x, y: c.y, w: c.ww, h: c.hh, face, stuff: r.stuff });
+      placed.push({ x: c.x, y: c.y, w: c.ww, h: c.hh }); return true;
+    };
+    for (let n = 0; n < total; n++) {
+      if (r.chance < 1 && !R.chance(r.chance)) continue;
+      wanted++;
+      const def = wpick(r.defs), w = rr(r.w), h = rr(r.h);
+      let cands = [];
+      for (const rot of (w === h ? [0] : [0, 1])) {
+        const ww = rot ? h : w, hh = rot ? w : h;
+        for (let y = zi.by0; y <= zi.by1 - hh + 1; y++) for (let x = zi.bx0; x <= zi.bx1 - ww + 1; x++) { const c = fits(x, y, ww, hh); if (c) cands.push(c); }
+      }
+      const S = r.side;
+      if (r.anchor === 'wall') {
+        cands = cands.filter(c => S === 'any' ? (c.tl || c.tr || c.tt || c.tb) : S === 'left' ? c.tl : S === 'right' ? c.tr : S === 'top' ? c.tt : c.tb);
+        if (w !== h && r.rot === 'auto') {
+          const par = c => { const v = S === 'any' ? ((c.tl || c.tr) && !(c.tt || c.tb) ? 'v' : (c.tt || c.tb) && !(c.tl || c.tr) ? 'h' : '-') : (S === 'left' || S === 'right' ? 'v' : 'h'); return v === '-' || (v === 'v' ? c.hh > c.ww : c.ww > c.hh); };
+          const p = cands.filter(par); if (p.length) cands = p;
+        }
+      } else if (r.anchor === 'corner') {
+        cands = cands.filter(c => S === 'tl' ? c.tl && c.tt : S === 'tr' ? c.tr && c.tt : S === 'bl' ? c.tl && c.tb : S === 'br' ? c.tr && c.tb : (c.tl || c.tr) && (c.tt || c.tb));
+      } else if (r.anchor === 'ring') {
+        cands = cands.filter(c => { const d = Math.hypot(c.cx - cxz, c.cy - cyz); return d >= r.ring[0] && d <= r.ring[1]; });
+      } else if (r.anchor === 'rel') {
+        const out = [];
+        for (const c of cands) { let best = null; relT.forEach((t, ti) => { const rl = relate(c, t, r.rel); if (rl && (!best || Math.abs(rl.along) < Math.abs(best.along))) best = { ...rl, ti }; }); if (best) { c.rel = best; out.push(c); } }
+        cands = out;
+      }
+      if (r.rot === 'h') cands = cands.filter(c => c.ww >= c.hh); else if (r.rot === 'v') cands = cands.filter(c => c.hh >= c.ww);
+      if (r.minwall > 0 || r.maxwall < 99) cands = cands.filter(c => c.wd >= r.minwall && c.wd <= r.maxwall);
+      if (r.quad || r.xr || r.yr) cands = cands.filter(c => {
+        const u = (c.cx - zi.bx0) / zi.bw, v = (c.cy - zi.by0) / zi.bh;
+        if (r.xr && (u < r.xr[0] || u > r.xr[1])) return false; if (r.yr && (v < r.yr[0] || v > r.yr[1])) return false;
+        switch (r.quad) { case 'nw': return u < .5 && v < .5; case 'ne': return u >= .5 && v < .5; case 'sw': return u < .5 && v >= .5; case 'se': return u >= .5 && v >= .5;
+          case 'n': return v < .34; case 's': return v > .66; case 'w': return u < .34; case 'e': return u > .66; case 'c': return Math.abs(u - .5) < .25 && Math.abs(v - .5) < .25; default: return true; }
+      });
+      for (const a of r.away) cands = cands.filter(c => items.every(it => !a.defs.includes(it.def) || Math.max(it.x - (c.x + c.ww), c.x - (it.x + it.w), it.y - (c.y + c.hh), c.y - (it.y + it.h)) >= a.n));
+      cands = cands.filter(c => placed.every(p => !(c.x < p.x + p.w + r.gap && p.x < c.x + c.ww + r.gap && c.y < p.y + p.h + r.gap && p.y < c.y + c.hh + r.gap)));
+      if (r.anchor === 'grid') { const [sx, sy] = r.grid, ox = rr(r.off[0]), oy = rr(r.off[1]); cands = cands.filter(c => (((c.x - zi.bx0 - ox) % sx) + sx) % sx === 0 && (((c.y - zi.by0 - oy) % sy) + sy) % sy === 0); }
+      const jit = () => R.next() * 0.01, ox = rr(r.off[0]) + (r.jitter ? R.range(-r.jitter, r.jitter) : 0), oy = rr(r.off[1]) + (r.jitter ? R.range(-r.jitter, r.jitter) : 0);
+      let key;
+      if (r.anchor === 'center') key = c => (c.cx - (cxz + ox)) ** 2 + (c.cy - (cyz + oy)) ** 2 + jit();
+      else if (r.anchor === 'wall' && S !== 'any') {
+        const horiz = S === 'left' || S === 'right', ax = c => (horiz ? c.cy : c.cx), tgt = (horiz ? cyz + oy : cxz + ox);
+        key = r.pos === 'start' ? c => ax(c) + jit() : r.pos === 'end' ? c => -ax(c) + jit() : r.pos === 'rand' ? () => R.next() : c => Math.abs(ax(c) - tgt) + jit();
+      } else if (r.anchor === 'rel') key = c => (used[c.rel.ti + (c.rel.side || '')] || 0) * 100 + 'nesw'.indexOf(c.rel.side || 'n') * 10 + Math.abs(c.rel.along) + jit();
+      else if (r.anchor === 'grid') key = c => c.y * 100 + c.x + jit();
+      else if (r.anchor === 'ring') { const th = ringBase + n * 2 * Math.PI / (total > 99 ? 8 : Math.max(total, 1)); key = c => { let d = Math.atan2(c.cy - cyz, c.cx - cxz) - th; d = Math.abs(Math.atan2(Math.sin(d), Math.cos(d))); return d + jit(); }; }
+      else key = () => R.next();
+      cands.sort((a, b) => key(a) - key(b));
+      let done = false;
+      for (const c of cands.slice(0, 40)) {
+        let face = c.rel ? (c.rel.side ? OPP[c.rel.side] : 's') : wallFace(c, S);
+        if (!face) { const dx = cxz - c.cx, dy = cyz - c.cy; face = Math.hypot(dx, dy) < 1 ? 's' : Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'e' : 'w') : (dy > 0 ? 's' : 'n'); }
+        if (!commit(c, def, face)) continue;
+        if (c.rel) used[c.rel.ti + (c.rel.side || '')] = (used[c.rel.ti + (c.rel.side || '')] || 0) + 1;
+        ok++; done = true;
+        if (r.mirror) {
+          const mx = r.mirror.includes('x'), my = r.mirror.includes('y');
+          const nx = mx ? Math.round(2 * cxz - c.x - c.ww) : c.x, ny = my ? Math.round(2 * cyz - c.y - c.hh) : c.y, m = fits(nx, ny, c.ww, c.hh);
+          if (m && (nx !== c.x || ny !== c.y)) { const fm = { n: my ? 's' : 'n', s: my ? 'n' : 's', e: mx ? 'w' : 'e', w: mx ? 'e' : 'w' }[face]; if (commit(m, def, fm)) ok++; }
+        }
+        break;
+      }
+      if (!done) break; // nothing else fits for this rule
+    }
+    if (r.n.kind !== 'all' && ok < wanted) warn.push(`${label(z)}: "${r.defs[0].def}" placed ${ok}/${wanted}`);
+  }
+
+  zones.forEach((z, i) => {
+    if (!cells[i].length) return;
+    if (cells[i].length < 12 && !z.open) warn.push(`${label(z)}: very small (${cells[i].length} cells)`);
+    let bx0 = GW, by0 = GH, bx1 = 0, by1 = 0; cells[i].forEach(k => { const x = k % GW, y = k / GW | 0; bx0 = Math.min(bx0, x); bx1 = Math.max(bx1, x); by0 = Math.min(by0, y); by1 = Math.max(by1, y); });
+    // distance of every zone cell to the nearest wall / zone edge
+    const wd = new Int16Array(N).fill(99), q = [];
+    for (const k of cells[i]) { if (zid[k] !== i) continue; const x = k % GW, y = k / GW | 0; if (D4.some(([dx, dy]) => { const n = at(x + dx, y + dy); return n < 0 || zid[n] !== i || T[n] === WALL; })) { wd[k] = 0; q.push(k); } }
+    for (let h = 0; h < q.length; h++) { const k = q[h], x = k % GW, y = k / GW | 0; for (const [dx, dy] of D4) { const n = at(x + dx, y + dy); if (n >= 0 && zid[n] === i && wd[n] > wd[k] + 1) { wd[n] = wd[k] + 1; q.push(n); } } }
+    const zi = { bx0, by0, bx1, by1, bw: bx1 - bx0 + 1, bh: by1 - by0 + 1, area: cells[i].length, wd };
+    for (const r of parseRules(z.rules, warn, label(z))) applyRule(i, z, r, zi);
+  });
+  const fin = reach(); let unreach = 0;
+  for (let k = 0; k < N; k++) if (T[k] === FLOOR && occ[k] < 0 && !fin.seen[k]) unreach++;
+  last = { T, zid, items, warn, cells, cen, doors, unreach, pz, dkind, doorList };
+  if (!silent) { render(); output(); }
+}
+
+// ------------------------------------------------------------------ procedural layout generator
+function parseSpec(text) {
+  const out = [];
+  for (const raw of text.split('\n')) {
+    const l = raw.trim(); if (!l || l[0] === '#') continue;
+    const t = l.split(/\s+/), e = { type: t[0], w: [6, 6], h: [6, 6], count: 1, open: !!(PRESETS[t[0]] && PRESETS[t[0]].open), door: null, shape: null, floor: null, near: null };
+    for (const s of t.slice(1)) {
+      let m;
+      if ((m = s.match(SIZE))) { e.w = rngTok(m[1], m[2]); e.h = rngTok(m[3], m[4]); }
+      else if ((m = s.match(/^x(\d+)$/))) e.count = +m[1];
+      else if (s === 'open') e.open = true; else if (s === 'closed') e.open = false;
+      else if ((m = s.match(/^door=(\w+)$/))) e.door = m[1];
+      else if ((m = s.match(/^shape=(\w+)$/))) e.shape = m[1];
+      else if ((m = s.match(/^floor=(\w+)$/))) e.floor = m[1];
+      else if ((m = s.match(/^near=(\w+)$/))) e.near = m[1];
+      else if ((m = s.match(/^doortype=(\w+)$/))) e.doortype = m[1];
+      else if ((m = s.match(/^doorwidth=(\d+)$/))) e.doorwidth = +m[1];
+    }
+    out.push(e);
+  }
+  return out;
+}
+const EXT_TYPES = ['dining', 'storage'];
+function generateLayout({ spec, mode, shapeMode, themeName, seed }) {
+  const R = RNG(seed), warns = [], rooms = [];
+  for (const e of spec) for (let k = 0; k < e.count; k++) rooms.push({ ...e, w: R.int(e.w[0], e.w[1]), h: R.int(e.h[0], e.h[1]) });
+  const closed = rooms.filter(r => !r.open).sort((a, b) => b.w * b.h - a.w * a.h + (R.next() - 0.5) * 12), open = rooms.filter(r => r.open);
+  const placed = [], inB = (x0, y0, x1, y1) => x0 >= 2 && y0 >= 2 && x1 <= GW - 3 && y1 <= GH - 3;
+  const clash = (x0, y0, x1, y1, gap, list = placed) => list.some(p => x0 <= p.x1 + gap && p.x0 <= x1 + gap && y0 <= p.y1 + gap && p.y0 <= y1 + gap);
+  const put = (x0, y0, r, extra) => { placed.push({ x0, y0, x1: x0 + r.w - 1, y1: y0 + r.h - 1, r, ...extra }); };
+  if (mode === 'blob' && closed.length) {
+    const f = closed[0]; put(Math.round(GW / 2 - f.w / 2) + R.int(-4, 4), Math.round(GH / 2 - f.h / 2) + R.int(-3, 3), f);
+    for (const r of closed.slice(1)) {
+      let ok = false;
+      for (let t = 0; t < 100 && !ok; t++) {
+        const A = R.pick(placed), side = R.pick(['n', 'e', 's', 'w']); let x0, y0;
+        if (side === 'e' || side === 'w') { x0 = side === 'e' ? A.x1 + 2 : A.x0 - 1 - r.w; y0 = R.int(A.y0 - (r.h - 3), A.y1 - 2); }
+        else { y0 = side === 's' ? A.y1 + 2 : A.y0 - 1 - r.h; x0 = R.int(A.x0 - (r.w - 3), A.x1 - 2); }
+        const x1 = x0 + r.w - 1, y1 = y0 + r.h - 1;
+        if (inB(x0, y0, x1, y1) && !clash(x0, y0, x1, y1, 1)) { put(x0, y0, r); ok = true; }
+      }
+      if (!ok) warns.push(`could not place ${r.type}`);
+    }
+  } else if (mode === 'grid' && closed.length) {
+    const maxW = R.int(30, 42), rows = []; let cur = [], cw = 0;
+    for (const r of R.shuffle(closed)) { if (cur.length && cw + 1 + r.w > maxW) { rows.push(cur); cur = []; cw = 0; } cur.push(r); cw += r.w + (cur.length > 1 ? 1 : 0); }
+    if (cur.length) rows.push(cur);
+    const rowH = rows.map(rw => Math.max(...rw.map(r => r.h))), rowW = rows.map(rw => rw.reduce((s, r) => s + r.w, 0) + rw.length - 1);
+    const totH = rowH.reduce((s, h) => s + h, 0) + rows.length - 1, x0 = Math.round(GW / 2 - Math.max(...rowW) / 2); let y = Math.round(GH / 2 - totH / 2);
+    rows.forEach((rw, ri) => { let x = x0; for (const r of rw) { r.h = rowH[ri]; put(x, y, r); x += r.w + 1; } y += rowH[ri] + 1; });
+  } else if (mode === 'strip' && closed.length) {
+    const top = [], bot = []; R.shuffle(closed).forEach((r, i) => (i % 2 ? bot : top).push(r));
+    const ch = R.int(2, 3), rowW = a => a.reduce((s, r) => s + r.w + 1, 0) - 1, len = Math.max(rowW(top), rowW(bot), 6);
+    const mt = Math.max(0, ...top.map(r => r.h)), mb = Math.max(0, ...bot.map(r => r.h)), x0 = Math.round(GW / 2 - len / 2), y0 = Math.round(GH / 2 - (mt + mb + ch + 2) / 2);
+    const ty1 = y0 + mt - 1, cy0 = ty1 + 2, cy1 = cy0 + ch - 1;
+    let x = x0; for (const r of top) { put(x, ty1 - r.h + 1, r); x += r.w + 1; }
+    x = x0; for (const r of bot) { put(x, cy1 + 2, r); x += r.w + 1; }
+    const hall = { type: 'hall', w: len, h: ch, door: R.pick(['left', 'right']), open: false }; put(x0, cy0, hall);
+  } else if (mode === 'scatter') {
+    for (const r of closed) { let ok = false; for (let t = 0; t < 200 && !ok; t++) { const x0 = R.int(4, GW - r.w - 5), y0 = R.int(4, GH - r.h - 5); if (!clash(x0, y0, x0 + r.w - 1, y0 + r.h - 1, 3)) { put(x0, y0, r, { ext: true }); ok = true; } } if (!ok) warns.push(`could not place ${r.type}`); }
+  }
+  for (const r of open) {
+    let ok = false;
+    const cl = placed.filter(p => p.r.type !== 'hall');
+    for (let t = 0; t < 120 && !ok; t++) {
+      let x0, y0;
+      if (cl.length && t < 80) {
+        const A = (r.near && cl.find(p => p.r.type === r.near && R.chance(0.6))) || R.pick(cl), side = R.pick(['n', 'e', 's', 'w']);
+        if (side === 'e' || side === 'w') { x0 = side === 'e' ? A.x1 + 3 : A.x0 - 2 - r.w; y0 = R.int(A.y0 - r.h + 2, A.y1 - 1); } else { y0 = side === 's' ? A.y1 + 3 : A.y0 - 2 - r.h; x0 = R.int(A.x0 - r.w + 2, A.x1 - 1); }
+      } else { x0 = R.int(3, GW - r.w - 4); y0 = R.int(3, GH - r.h - 4); }
+      const x1 = x0 + r.w - 1, y1 = y0 + r.h - 1;
+      if (inB(x0, y0, x1, y1) && !clash(x0, y0, x1, y1, 2, placed.filter(p => !p.r.open)) && !clash(x0, y0, x1, y1, 1, placed.filter(p => p.r.open))) { put(x0, y0, r); ok = true; }
+    }
+    if (!ok) warns.push(`could not place ${r.type}`);
+  }
+  const theme = THEMES[themeName === 'random' ? R.pick(Object.keys(THEMES)) : themeName], wallStuff = R.pick(theme.wall);
+  const shapes = ['ellipse', 'triangle', 'octagon'];
+  for (const p of placed) {
+    const r = p.r, w = p.x1 - p.x0 + 1, h = p.y1 - p.y0 + 1; let kind = 'rect';
+    if (!r.open && r.type !== 'hall') kind = r.shape && r.shape !== 'any' ? r.shape : (r.shape === 'any' || (shapeMode === 'any' && R.chance(0.45))) ? R.pick(shapes) : 'rect';
+    let z;
+    if (kind === 'octagon') { const c = Math.max(1, Math.round(Math.min(w, h) / 3)), x0 = p.x0, y0 = p.y0, x1 = p.x1 + 1, y1 = p.y1 + 1; z = mkZone('poly', { pts: [[x0 + c, y0], [x1 - c, y0], [x1, y0 + c], [x1, y1 - c], [x1 - c, y1], [x0 + c, y1], [x0, y1 - c], [x0, y0 + c]] }, r.type); }
+    else { z = mkZone(kind === 'ellipse' || kind === 'triangle' ? kind : 'rect', { x0: p.x0, y0: p.y0, x1: p.x1, y1: p.y1 }, r.type); if (kind === 'triangle') z.rot = R.int(0, 3); }
+    z.door = r.door || (p.ext ? 'auto' : EXT_TYPES.includes(r.type) ? 'auto' : 'none'); if (r.open) z.door = 'none';
+    z.open = r.open; if (!PRESETS[r.type]) { z.rules = ''; }
+    if ((r.doortype || r.doorwidth) && !r.open) z.doors = `ext side=${z.door === 'none' ? 'auto' : z.door} type=${r.doortype || 'door'} width=${r.doorwidth || 1}`;
+    const fl = theme.floors[r.type] || theme.floors.default; z.floor = r.floor && FLOORS[r.floor] ? r.floor : (r.open ? z.floor : R.pick(fl));
+    zones.push(z);
+  }
+  if (!zones.some(z => !z.open && z.door !== 'none') && zones.length) { const z = zones.find(q => !q.open); if (z) z.door = 'auto'; }
+  $('wall').value = wallStuff; if (theme.path) $('pmat').value = theme.path;
+  return { warns, placed: placed.length, wanted: rooms.length };
+}
+function runGenerator(reroll) {
+  if (reroll) $('lseed').value = Math.floor(Math.random() * 99999);
+  const base = +$('lseed').value | 0, spec = parseSpec($('spec').value); let tries = 0, g;
+  for (let a = 0; a < 30; a++) {
+    tries = a + 1; zones = []; sel = -1; nextId = 1;
+    g = generateLayout({ spec, mode: $('mode').value, shapeMode: $('shapes').value, themeName: $('theme').value, seed: base + a * 7919 });
+    build(true);
+    if (last.unreach === 0 && !g.warns.length) break;
+  }
+  genInfo = `Layout attempt ${tries}/30 · ${g.placed}/${g.wanted} zones placed` + (g.warns.length ? ' · ' + g.warns.join(', ') : '') + (last.unreach ? ` · ${last.unreach} cells not reachable` : '');
+  syncEditor(); render(); output();
+}
+
+// ------------------------------------------------------------------ render
+const hue = i => (i * 67 + 20) % 360;
+function render(preview) {
+  if (!last) return;
+  const { T, zid, items } = last, ws = WALLS[$('wall').value] || '#6d6a66';
+  g.fillStyle = '#16251a'; g.fillRect(0, 0, cv.width, cv.height);
+  g.strokeStyle = 'rgba(255,255,255,.04)'; g.lineWidth = 1; g.beginPath();
+  for (let x = 0; x <= GW; x++) { g.moveTo(x * CS + .5, 0); g.lineTo(x * CS + .5, GH * CS); }
+  for (let y = 0; y <= GH; y++) { g.moveTo(0, y * CS + .5); g.lineTo(GW * CS, y * CS + .5); }
+  g.stroke();
+  for (let k = 0; k < N; k++) {
+    const t = T[k]; if (!t) continue; const x = k % GW, y = k / GW | 0, zf = zid[k] >= 0 ? zones[zid[k]].floor : 'Concrete';
+    g.fillStyle = t === WALL ? ws : t === DOOR ? DCOL[last.dkind[k]] || DCOL[1] : t === PATH ? (FLOORS[last.pz[k] ? zones[last.pz[k] - 1].floor : $('pmat').value] || '#8a7a5a') : t === YARD ? (zf === 'Soil' || zf === 'Gravel' || zf === 'Hay' || zf === 'Dirt' ? FLOORS[zf] : '#35552f') : FLOORS[zf];
+    g.fillRect(x * CS, y * CS, CS, CS);
+  }
+  for (const it of items) {
+    g.fillStyle = icol(it.def); g.fillRect(it.x * CS + 1, it.y * CS + 1, it.w * CS - 2, it.h * CS - 2);
+    g.fillStyle = 'rgba(0,0,0,.65)'; g.font = '10px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(it.def[0], (it.x + it.w / 2) * CS, (it.y + it.h / 2) * CS + 1);
+    const fd = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] }[it.face];
+    if (fd && it.def !== 'Lamp') { g.fillStyle = '#fff'; g.beginPath(); g.arc((it.x + it.w / 2) * CS + fd[0] * (it.w * CS / 2 - 2.5), (it.y + it.h / 2) * CS + fd[1] * (it.h * CS / 2 - 2.5), 2.2, 0, 6.3); g.fill(); }
+  }
+  if ($('showz').checked) zones.forEach((z, i) => outline(last.cells[i], hue(i), i === sel, label(z), last.cen[i]));
+  if (preview) { const k = raster(preview); g.fillStyle = 'rgba(255,255,255,.18)'; k.forEach(c => g.fillRect((c % GW) * CS, (c / GW | 0) * CS, CS, CS)); }
+  if (poly.length) { g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); poly.forEach((p, i) => i ? g.lineTo(p[0] * CS, p[1] * CS) : g.moveTo(p[0] * CS, p[1] * CS)); g.stroke(); poly.forEach(p => g.fillRect(p[0] * CS - 3, p[1] * CS - 3, 6, 6)); }
+}
+function outline(cs, h, selected, text, c) {
+  const set = new Set(cs); g.strokeStyle = `hsl(${h} 90% ${selected ? 70 : 60}%)`; g.lineWidth = selected ? 3 : 1.5; g.setLineDash(selected ? [] : [5, 3]); g.beginPath();
+  for (const k of cs) { const x = k % GW, y = k / GW | 0;
+    if (!set.has(k - 1) || x === 0) { g.moveTo(x * CS, y * CS); g.lineTo(x * CS, (y + 1) * CS); }
+    if (!set.has(k + 1) || x === GW - 1) { g.moveTo((x + 1) * CS, y * CS); g.lineTo((x + 1) * CS, (y + 1) * CS); }
+    if (!set.has(k - GW)) { g.moveTo(x * CS, y * CS); g.lineTo((x + 1) * CS, y * CS); }
+    if (!set.has(k + GW)) { g.moveTo(x * CS, (y + 1) * CS); g.lineTo((x + 1) * CS, (y + 1) * CS); } }
+  g.stroke(); g.setLineDash([]);
+  g.fillStyle = `hsl(${h} 90% 75%)`; g.font = 'bold 11px system-ui'; g.textAlign = 'center'; g.fillText(text, c[0] * CS, c[1] * CS - 18);
+}
+
+// ------------------------------------------------------------------ output
+function runs(mask, b) { const o = []; for (let y = b.y0; y <= b.y1; y++) for (let x = b.x0; x <= b.x1; x++) if (mask(x, y)) { let n = 0; while (x + n <= b.x1 && mask(x + n, y)) n++; o.push([x - b.x0, y - b.y0, n]); x += n - 1; } return o; }
+function plan() {
+  const { T, zid, items, doors } = last; let x0 = GW, y0 = GH, x1 = 0, y1 = 0;
+  for (let k = 0; k < N; k++) if (T[k] && T[k] !== YARD) { const x = k % GW, y = k / GW | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  if (x1 < x0) return {};
+  const b = { x0, y0, x1, y1 };
+  return {
+    size: [x1 - x0 + 1, y1 - y0 + 1], seed: +$('seed').value,
+    walls: { stuff: $('wall').value, rows: runs((x, y) => T[y * GW + x] === WALL, b) },
+    doors: last.doorList.map(o => { const xs = o.cells.map(c => c[0]), ys = o.cells.map(c => c[1]); return { at: [Math.min(...xs) - x0, Math.min(...ys) - y0], type: o.type, width: o.cells.length, axis: o.axis }; }),
+    paths: (() => { const mats = {}; for (let k = 0; k < N; k++) if (T[k] === PATH) { const m = last.pz[k] ? zones[last.pz[k] - 1].floor : $('pmat').value; (mats[m] = mats[m] || []).push(k); }
+      return Object.entries(mats).map(([stuff, ks]) => { const s = new Set(ks); return { stuff, rows: runs((x, y) => s.has(y * GW + x), { x0: Math.max(0, x0 - 8), y0: Math.max(0, y0 - 8), x1: Math.min(GW - 1, x1 + 8), y1: Math.min(GH - 1, y1 + 8) }).map(r => [r[0] - (x0 - Math.max(0, x0 - 8)), r[1] - (y0 - Math.max(0, y0 - 8)), r[2]]) }; }); })(),
+    floors: zones.map((z, i) => ({ zone: z.type, stuff: z.floor, open: z.open, rows: runs((x, y) => zid[y * GW + x] === i && (T[y * GW + x] === FLOOR || T[y * GW + x] === YARD || T[y * GW + x] === DOOR), b) })).filter(f => f.rows.length),
+    furniture: items.map(i => { const o = { def: i.def, at: [i.x - x0, i.y - y0], size: [i.w, i.h], rot: 'nesw'.indexOf(i.face || 's') }; if (i.stuff) o.stuff = i.stuff; return o; }),
+  };
+}
+function output() {
+  const p = plan(), s = JSON.stringify(p); $('json').value = s;
+  const w = last.warn;
+  $('warns').innerHTML = (genInfo ? `<div class="help">${genInfo}</div>` : '') + (w.length ? w.map(t => `<div class="warn">⚠ ${t}</div>`).join('') : '<div class="okk">No warnings</div>') + `<div class="help" style="margin-top:4px">${zones.length} zones · ${last.items.length} items · ${last.doors.length} doors · plan ≈ ${Math.round(s.length / 4)} tokens</div>`;
+  const defs = [...new Set(last.items.map(i => i.def))].sort();
+  $('leg').innerHTML = defs.map(d => `<span><i style="background:${icol(d)}"></i>${d}</span>`).join('') + Object.entries(DKIND).map(([n, v]) => `<span><i style="background:${DCOL[v]}"></i>${n}</span>`).join('') + '<span><i style="background:#fff;border-radius:5px"></i>= facing</span>';
+}
+
+// ------------------------------------------------------------------ UI
+const TOOLS = [['select', 'Select / move'], ['rect', 'Rectangle'], ['ellipse', 'Ellipse'], ['triangle', 'Triangle'], ['poly', 'Polygon'], ['path', 'Path'], ['corridor', 'Corridor'], ['clear', 'Clear all']];
+$('tools').innerHTML = TOOLS.map(([k, n]) => `<button data-t="${k}">${n}</button>`).join('') + '<select id="lw" title="line width for new paths / corridors"><option value="1">line 1</option><option value="3" selected>line 3</option><option value="5">line 5</option></select><select id="layout"><option value="proc">Procedural base</option><option value="colony">Hand-placed colony</option><option value="shapes">Shapes demo</option></select>';
+function setTool(t) { if (t === 'clear') { zones = []; sel = -1; poly = []; genInfo = ''; syncEditor(); build(); return; } tool = t; poly = []; document.querySelectorAll('#tools button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); render(); }
+$('tools').onclick = e => { if (e.target.dataset.t) setTool(e.target.dataset.t); };
+function syncEditor() {
+  const z = zones[sel]; $('editor').style.display = z ? 'block' : 'none'; $('noSel').style.display = z ? 'none' : 'block';
+  if (!z) return; $('type').value = PRESETS[z.type] ? z.type : 'empty'; $('door').value = z.door; $('floor').value = z.floor; $('open').checked = z.open; $('rules').value = z.rules; $('drules').value = z.doors || '';
+  $('rot').style.display = z.kind === 'triangle' ? '' : 'none'; $('lwrow').style.display = z.kind === 'line' ? '' : 'none'; if (z.kind === 'line') $('lwidth').value = z.width;
+}
+$('lwidth').onchange = () => { zones[sel].width = +$('lwidth').value; build(); };
+let dt; $('drules').oninput = () => { zones[sel].doors = $('drules').value; clearTimeout(dt); dt = setTimeout(build, 200); };
+['pmode', 'pwidth', 'pmat', 'proad'].forEach(id => { $(id).onchange = () => build(); }); $('pwander').oninput = () => build();
+$('ref2').innerHTML = DOOR_REF.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('');
+$('pmat').value = 'Dirt';
+$('type').onchange = () => { const z = zones[sel], p = PRESETS[$('type').value]; Object.assign(z, { type: $('type').value, floor: p.floor, open: p.open, rules: p.rules }); syncEditor(); build(); };
+$('door').onchange = () => { zones[sel].door = $('door').value; build(); };
+$('floor').onchange = () => { zones[sel].floor = $('floor').value; build(); };
+$('open').onchange = () => { zones[sel].open = $('open').checked; build(); };
+let rt; $('rules').oninput = () => { zones[sel].rules = $('rules').value; clearTimeout(rt); rt = setTimeout(build, 200); };
+$('rot').onclick = () => { zones[sel].rot = ((zones[sel].rot || 0) + 1) % 4; build(); };
+$('del').onclick = () => { zones.splice(sel, 1); sel = -1; syncEditor(); build(); };
+$('seed').onchange = () => build(); $('conn').onchange = () => build(); $('wall').onchange = () => render(); $('showz').onchange = () => render();
+$('reseed').onclick = () => { $('seed').value = Math.floor(Math.random() * 99999); build(); };
+$('gen').onclick = () => runGenerator(false); $('relayout').onclick = () => runGenerator(true);
+$('copy').onclick = () => { $('json').select(); navigator.clipboard && navigator.clipboard.writeText($('json').value); };
+
+const cellAt = e => { const r = cv.getBoundingClientRect(), px = (e.clientX - r.left) * GW / r.width, py = (e.clientY - r.top) * GH / r.height; return [Math.max(0, Math.min(GW - 1, Math.floor(px))), Math.max(0, Math.min(GH - 1, Math.floor(py))), px, py]; };
+const shape = (d, c) => ({ kind: tool, x0: Math.min(d[0], c[0]), y0: Math.min(d[1], c[1]), x1: Math.max(d[0], c[0]), y1: Math.max(d[1], c[1]), rot: 0 });
+cv.onpointerdown = e => {
+  const c = cellAt(e); cv.setPointerCapture(e.pointerId);
+  if (tool === 'select') {
+    sel = -1; for (let i = zones.length - 1; i >= 0; i--) if (last.cells[i].includes(c[1] * GW + c[0])) { sel = i; break; }
+    syncEditor(); drag = sel >= 0 ? { move: true, start: c, orig: JSON.parse(JSON.stringify(zones[sel])) } : null; render();
+  } else if (tool === 'poly') {
+    const p = [Math.round(c[2]), Math.round(c[3])];
+    if (poly.length >= 3 && Math.hypot(p[0] - poly[0][0], p[1] - poly[0][1]) < 1.2) return finishPoly();
+    poly.push(p); render();
+  } else if (tool === 'path' || tool === 'corridor') { poly.push([c[0] + 0.5, c[1] + 0.5]); render();
+  } else drag = { start: c };
+};
+cv.ondblclick = () => { if (tool === 'poly') { poly.pop(); finishPoly(); } else if (tool === 'path' || tool === 'corridor') { poly.pop(); finishLine(); } };
+function finishLine() { if (poly.length >= 2) { zones.push(mkZone('line', { pts: poly.slice(), width: +$('lw').value || 3 }, tool === 'path' ? 'path' : 'corridor')); sel = zones.length - 1; syncEditor(); } poly = []; build(); }
+function finishPoly() { if (poly.length >= 3) { zones.push(mkZone('poly', { pts: poly.slice() }, 'empty')); sel = zones.length - 1; syncEditor(); } poly = []; build(); }
+cv.onpointermove = e => {
+  if (!drag) return; const c = cellAt(e);
+  if (drag.move) { const z = zones[sel], o = drag.orig, dx = c[0] - drag.start[0], dy = c[1] - drag.start[1];
+    if (z.kind === 'poly' || z.kind === 'line') z.pts = o.pts.map(p => [p[0] + dx, p[1] + dy]); else { z.x0 = o.x0 + dx; z.x1 = o.x1 + dx; z.y0 = o.y0 + dy; z.y1 = o.y1 + dy; } build(); }
+  else render(shape(drag.start, c));
+};
+cv.onpointerup = e => {
+  if (!drag) return; const c = cellAt(e);
+  if (!drag.move) { const s = shape(drag.start, c); if (s.x1 - s.x0 >= 2 && s.y1 - s.y0 >= 2) { zones.push(mkZone(tool, s, 'empty')); sel = zones.length - 1; syncEditor(); } }
+  drag = null; build();
+};
+addEventListener('keydown', e => { if (e.key === 'Enter' && tool === 'poly') finishPoly(); if (e.key === 'Enter' && (tool === 'path' || tool === 'corridor')) finishLine(); if (e.key === 'Escape') { poly = []; render(); } });
+
+// example layouts
+$('spec').value = 'bedroom 5x5 x3\ndining 9..13x7\nkitchen 7x7\nlab 7x7\nstorage 9x9\nhospital 6x6\nworkshop 7x6\nrec 7..9x7\nfarm 9x7 open\ndump 6x4 open near=storage\ngarden 8x6 open';
+const LAYOUTS = {
+  proc: () => runGenerator(false),
+  colony: () => {
+    const R = (x0, y0, x1, y1, type, door = 'none') => zones.push(mkZone('rect', { x0, y0, x1, y1 }, type, door));
+    R(6, 5, 10, 9, 'bedroom'); R(12, 5, 16, 9, 'bedroom'); R(18, 5, 22, 9, 'bedroom'); R(6, 11, 22, 17, 'dining', 'bottom');
+    R(24, 11, 30, 17, 'kitchen'); R(32, 11, 38, 17, 'lab'); R(24, 19, 32, 27, 'storage', 'right'); R(36, 20, 44, 26, 'farm'); R(8, 21, 14, 24, 'dump');
+    $('wall').value = 'WoodLog';
+  },
+  shapes: () => {
+    zones.push(mkZone('rect', { x0: 6, y0: 6, x1: 15, y1: 14 }, 'bedroom', 'bottom'));
+    zones.push(mkZone('rect', { x0: 17, y0: 6, x1: 27, y1: 14 }, 'kitchen', 'bottom'));
+    zones.push(mkZone('ellipse', { x0: 29, y0: 4, x1: 46, y1: 18 }, 'rec', 'right'));
+    zones.push(mkZone('triangle', { x0: 8, y0: 21, x1: 24, y1: 37 }, 'hospital', 'right'));
+    zones.push(mkZone('poly', { pts: [[28, 23], [41, 23], [46, 31], [36, 38], [28, 34]] }, 'workshop', 'top'));
+    zones.push(mkZone('ellipse', { x0: 50, y0: 24, x1: 61, y1: 35 }, 'plaza'));
+  },
+};
+function loadLayout(name) { genInfo = ''; if (name === 'proc') return runGenerator(false); zones = []; sel = -1; poly = []; nextId = 1; LAYOUTS[name](); syncEditor(); build(); }
+$('layout').onchange = () => loadLayout($('layout').value);
+setTool('select'); loadLayout('proc');
+</script>
+</body>
+</html>
