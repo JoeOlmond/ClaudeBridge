@@ -1,3 +1,12 @@
+[h1]Human made note[/h1]
+Hi
+
+I'm the human that "made" this mod. Though it be more accurate to say I vibe coded this while bored. Theoretically it should allow any ai agent to play Rimworld, though they are not good at the game and lack situational awareness.
+
+Don't use this on any save you care about or if you have better uses of tokens.
+
+Everything after this is what the ai thinks is a good description.
+
 [h1]Persona Core: AI Plays Your Colony[/h1]
 
 In RimWorld, a persona core is the mind of a superintelligent AI, the kind that runs starships and whole cities. This mod puts one in charge of your colony.
@@ -5,7 +14,7 @@ In RimWorld, a persona core is the mind of a superintelligent AI, the kind that 
 Persona Core lets an AI agent (Claude, or any other agent that supports MCP) play RimWorld through real game tools instead of guessing from screenshots. It reads your colonists, designs and builds the base, sets priorities and bills, answers letters and quests, fights off raids, and lets the days pass. You sit back with a drink and watch it either thrive or burn the kitchen down.
 
 [img]https://raw.githubusercontent.com/JoeOlmond/ClaudeBridge/main/docs/certified-slop.png[/img]
-[i]Yes, the art is on purpose.[/i]
+[i]Yes, the art is ai.[/i]
 
 [h2]What the AI can do[/h2]
 [list]

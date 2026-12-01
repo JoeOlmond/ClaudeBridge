@@ -8,7 +8,9 @@ Claude Code / Claude Desktop  ──HTTP (MCP)──►  localhost:9790/mcp  ─
 
 No Harmony, no other mod dependencies. The server only listens on localhost.
 
-**Source code:** https://github.com/JoeOlmond/ClaudeBridge. The mod's Steam Workshop page links here; report bugs and suggest changes in this repository's issues.
+**Steam Workshop:** https://steamcommunity.com/sharedfiles/filedetails/?id=3849147092
+
+**Source code:** https://github.com/JoeOlmond/ClaudeBridge. The Workshop page links here; report bugs and suggest changes in this repository's issues.
 
 ## Build (Windows, one time)
 
