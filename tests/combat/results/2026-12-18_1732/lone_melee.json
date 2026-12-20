@@ -1,0 +1,227 @@
+﻿{
+    "scenario":  "lone_melee",
+    "run":  1,
+    "passed":  false,
+    "error":  null,
+    "checks":  [
+                   {
+                       "ok":  true,
+                       "desc":  "no exceptions in the combat AI",
+                       "detail":  "errors eq 0 (got: 0)"
+                   },
+                   {
+                       "ok":  false,
+                       "desc":  "no round over 25 ms (game never stalls)",
+                       "detail":  "perf.worst_ms le 25 (got: 47.33)"
+                   },
+                   {
+                       "ok":  true,
+                       "desc":  "engaged",
+                       "detail":  "engaged_after_s ge 0 (got: 0.2)"
+                   },
+                   {
+                       "ok":  false,
+                       "desc":  "raider stopped",
+                       "detail":  "enemies.still_fighting eq 0 (got: 1)"
+                   },
+                   {
+                       "ok":  true,
+                       "desc":  "nobody died",
+                       "detail":  "ours_summary.dead eq 0 (got: 0)"
+                   },
+                   {
+                       "ok":  true,
+                       "desc":  "engagement ended",
+                       "detail":  "engagement eq ended (got: ended)"
+                   }
+               ],
+    "during":  [
+
+               ],
+    "report":  {
+                   "label":  "lone_melee",
+                   "elapsed_s":  101.7,
+                   "engaged_after_s":  0.2,
+                   "engagement":  "ended",
+                   "ended_after_s":  82.8,
+                   "end_summary":  "Engagement over (no hostiles seen for 10 seconds). Enemies seen: 2, no longer fighting: 2. Our downed: none. Released 3 pawn(s) the AI drafted.",
+                   "done":  true,
+                   "active_hostiles":  0,
+                   "enemies":  {
+                                   "total":  4,
+                                   "dead":  3,
+                                   "downed":  0,
+                                   "fleeing":  0,
+                                   "left_map":  0,
+                                   "still_fighting":  1
+                               },
+                   "ours_summary":  {
+                                        "total":  3,
+                                        "dead":  0,
+                                        "downed":  0,
+                                        "in_bed":  0
+                                    },
+                   "postures":  [
+                                    "0.2s watching",
+                                    "27.4s defend (we clearly outmatch them (ratio 4.24); mostly melee enemies, so shooters stay put and let them run into fire)"
+                                ],
+                   "ratio_range":  "3.47 - 692.85",
+                   "max_melee_share":  1,
+                   "perf":  {
+                                "rounds":  219,
+                                "worst_ms":  47.33,
+                                "avg_ms":  2.31,
+                                "deferred_total":  5,
+                                "deferred_max_round":  2
+                            },
+                   "no_shot_search_rounds":  102,
+                   "errors":  0,
+                   "last_error":  null,
+                   "ours":  [
+                                {
+                                    "name":  "Bashkire",
+                                    "id":  1100,
+                                    "health_start":  100,
+                                    "health_now":  100,
+                                    "downed":  false,
+                                    "dead":  false,
+                                    "in_bed":  false,
+                                    "drafted":  false,
+                                    "indoors":  false,
+                                    "pos":  "101,143",
+                                    "weapon":  "bolt-action rifle (normal)",
+                                    "roles_seen":  [
+                                                       "ranged"
+                                                   ],
+                                    "actions_seen":  [
+                                                         "moving to 101,144",
+                                                         "holding 101,144",
+                                                         "shooting sparrow"
+                                                     ],
+                                    "now":  "-"
+                                },
+                                {
+                                    "name":  "Yana",
+                                    "id":  1151,
+                                    "health_start":  100,
+                                    "health_now":  100,
+                                    "downed":  false,
+                                    "dead":  false,
+                                    "in_bed":  false,
+                                    "drafted":  false,
+                                    "indoors":  false,
+                                    "pos":  "120,136",
+                                    "weapon":  "none",
+                                    "roles_seen":  [
+                                                       "support"
+                                                   ],
+                                    "actions_seen":  [
+                                                         "sheltering at 88,152",
+                                                         "sheltering at 91,157",
+                                                         "sheltering at 88,154",
+                                                         "sheltering at 92,152",
+                                                         "moving to 72,151",
+                                                         "sheltering at 91,151",
+                                                         "sheltering at 85,151",
+                                                         "sheltering at 79,151",
+                                                         "sheltering at 73,151",
+                                                         "sheltering at 72,151"
+                                                     ],
+                                    "now":  "-"
+                                },
+                                {
+                                    "name":  "Dolovite",
+                                    "id":  1094,
+                                    "health_start":  100,
+                                    "health_now":  100,
+                                    "downed":  false,
+                                    "dead":  false,
+                                    "in_bed":  false,
+                                    "drafted":  false,
+                                    "indoors":  false,
+                                    "pos":  "129,132",
+                                    "weapon":  "revolver (normal)",
+                                    "roles_seen":  [
+                                                       "ranged"
+                                                   ],
+                                    "actions_seen":  [
+                                                         "moving to 104,159",
+                                                         "holding 104,159",
+                                                         "moving to 102,159",
+                                                         "moving to 100,159",
+                                                         "shooting sparrow"
+                                                     ],
+                                    "now":  "-"
+                                }
+                            ],
+                   "ai_log":  [
+                                  "5th of Septober, 5500, 15h Engagement started on Colony (automatic)",
+                                  "5th of Septober, 5500, 15h Posture DEFEND: we clearly outmatch them (ratio 3.47); mostly melee enemies, so shooters stay put and let them run into fire",
+                                  "5th of Septober, 5500, 15h Watching: nearest hostile is 121 cells out; colonists keep working until it comes within 55",
+                                  "5th of Septober, 5500, 16h Hostile within 55 cells: taking positions",
+                                  "5th of Septober, 5500, 16h Dolovite: no shot from 104,159 for 3 s, looking for a firing position",
+                                  "5th of Septober, 5500, 16h Bashkire: no shot from 101,144 for 3 s, looking for a firing position",
+                                  "5th of Septober, 5500, 17h Engagement over (no hostiles seen for 10 seconds). Enemies seen: 2, no longer fighting: 2. Our downed: none. Released 3 pawn(s) the AI drafted."
+                              ]
+               },
+    "final_status":  {
+                         "mode":  "auto",
+                         "aggression":  "balanced",
+                         "retreat_health_pct":  45,
+                         "rescue_downed":  true,
+                         "shelter_noncombatants":  true,
+                         "pickup_weapons":  true,
+                         "engaged":  false,
+                         "note":  "No visible hostiles on this map.",
+                         "map":  "Colony",
+                         "posture":  "defend",
+                         "why":  "",
+                         "force_ratio":  0,
+                         "our_power":  0,
+                         "their_power":  0,
+                         "rally_point":  "82,148",
+                         "threats":  [
+
+                                     ],
+                         "our_side":  [
+                                          {
+                                              "label":  "Bashkire",
+                                              "pos":  "101,143",
+                                              "role":  "ranged",
+                                              "hp":  39,
+                                              "armor_sharp_pct":  27,
+                                              "weapon_range":  36.9,
+                                              "ranged_dps":  5.6,
+                                              "melee_dps":  5.3
+                                          },
+                                          {
+                                              "label":  "Yana",
+                                              "pos":  "120,136",
+                                              "role":  "support",
+                                              "hp":  45,
+                                              "armor_sharp_pct":  16,
+                                              "melee_dps":  4
+                                          },
+                                          {
+                                              "label":  "Dolovite",
+                                              "pos":  "129,132",
+                                              "role":  "ranged",
+                                              "hp":  44,
+                                              "armor_sharp_pct":  16,
+                                              "weapon_range":  25.9,
+                                              "ranged_dps":  6.3,
+                                              "melee_dps":  4.4
+                                          }
+                                      ],
+                         "last_engagement":  "Engagement over (no hostiles seen for 10 seconds). Enemies seen: 2, no longer fighting: 2. Our downed: none. Released 3 pawn(s) the AI drafted.",
+                         "last_log":  [
+                                          "5th of Septober, 5500, 15h Engagement started on Colony (automatic)",
+                                          "5th of Septober, 5500, 15h Posture DEFEND: we clearly outmatch them (ratio 3.47); mostly melee enemies, so shooters stay put and let them run into fire",
+                                          "5th of Septober, 5500, 15h Watching: nearest hostile is 121 cells out; colonists keep working until it comes within 55",
+                                          "5th of Septober, 5500, 16h Hostile within 55 cells: taking positions",
+                                          "5th of Septober, 5500, 16h Dolovite: no shot from 104,159 for 3 s, looking for a firing position",
+                                          "5th of Septober, 5500, 16h Bashkire: no shot from 101,144 for 3 s, looking for a firing position",
+                                          "5th of Septober, 5500, 17h Engagement over (no hostiles seen for 10 seconds). Enemies seen: 2, no longer fighting: 2. Our downed: none. Released 3 pawn(s) the AI drafted."
+                                      ]
+                     }
+}

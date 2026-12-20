@@ -246,6 +246,7 @@ namespace ClaudeBridge
                 {
                     var o = new Dictionary<string, object> { { "defName", d.defName }, { "label", d.label } };
                     if (d is GeneDef || d is XenotypeDef) { string desc = null; try { desc = d is GeneDef gd ? gd.DescriptionFull : d.description; } catch { desc = d.description; } o["description"] = desc; }
+                    if (d is ThingDef ntd) { var nn = ItemNotes.Get(ntd.defName); if (nn != null) o["item_notes"] = nn.Brief(); }
                     if (d is XenotypeDef xd && xd.genes != null) o["genes"] = xd.genes.Select(x => x.defName).ToList();
                     if (d is BuildableDef bd)
                     {

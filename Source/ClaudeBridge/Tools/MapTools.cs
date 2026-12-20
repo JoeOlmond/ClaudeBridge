@@ -351,7 +351,7 @@ namespace ClaudeBridge
                 extra["next_offset"] = offset + page.Count;
                 extra["note"] = "Showing " + page.Count + " of " + list.Count + ". Pass offset=" + (offset + page.Count) + " (and/or a higher limit, max 1000, or a def filter) for the rest.";
             }
-            return new Dictionary<string, object>
+            var res = new Dictionary<string, object>
             {
                 { "total", list.Count }, { "returned", page.Count }, { "offset", offset },
                 { "paging", extra.Count == 0 ? null : extra },
@@ -392,6 +392,10 @@ namespace ClaudeBridge
                     return d;
                 }).ToList() }
             };
+            // The agent's own notes (pros, cons, tips) on the kinds of things listed, once per def.
+            var notes = ItemNotes.For(page.Concat(page.Where(t => t.def.category == ThingCategory.Building).SelectMany(ContainerContents)));
+            if (notes != null) res["item_notes"] = notes;
+            return res;
         }
     }
 

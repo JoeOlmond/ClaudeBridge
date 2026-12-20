@@ -29,6 +29,8 @@ namespace ClaudeBridge
                     string q = a.Str("contains");
                     var d = new Dictionary<string, object> { { "thing", Clean(t.LabelCap) + " (" + t.thingIDNumber + ")" }, { "def", t.def.defName }, { "class", t.GetType().Name } };
                     try { d["inspect"] = Clean(t.GetInspectString()); } catch { }
+                    var itemNotes = ItemNotes.For(new[] { t });
+                    if (itemNotes != null) d["item_notes"] = itemNotes.Values.First();
                     d["fields"] = ObjectFields(t, typeof(Thing), q);
                     if (t is ThingWithComps twc)
                     {

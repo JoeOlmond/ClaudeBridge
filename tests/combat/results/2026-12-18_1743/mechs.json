@@ -1,0 +1,288 @@
+﻿{
+    "scenario":  "mechs",
+    "run":  1,
+    "passed":  false,
+    "error":  null,
+    "checks":  [
+                   {
+                       "ok":  true,
+                       "desc":  "no exceptions in the combat AI",
+                       "detail":  "errors eq 0 (got: 0)"
+                   },
+                   {
+                       "ok":  false,
+                       "desc":  "no round over 25 ms (game never stalls)",
+                       "detail":  "perf.worst_ms le 25 (got: 39.24)"
+                   },
+                   {
+                       "ok":  true,
+                       "desc":  "engaged",
+                       "detail":  "engaged_after_s ge 0 (got: 0.4)"
+                   },
+                   {
+                       "ok":  true,
+                       "desc":  "a posture was chosen",
+                       "detail":  "postures any_of defend|fallback|shelter|assault (got: 0.4s watching, 3.6s defend (manhunters we can handle: firing line with melee guards in front))"
+                   }
+               ],
+    "during":  [
+
+               ],
+    "report":  {
+                   "label":  "mechs",
+                   "elapsed_s":  68,
+                   "engaged_after_s":  0.4,
+                   "engagement":  "ended",
+                   "ended_after_s":  43.6,
+                   "end_summary":  "Engagement over (no hostiles seen for 10 seconds). Enemies seen: 1, no longer fighting: 1. Our downed: none. Released 2 pawn(s) the AI drafted.",
+                   "done":  true,
+                   "active_hostiles":  0,
+                   "enemies":  {
+                                   "total":  45,
+                                   "dead":  5,
+                                   "downed":  0,
+                                   "fleeing":  16,
+                                   "left_map":  15,
+                                   "still_fighting":  0,
+                                   "passive":  9
+                               },
+                   "enemy_list":  [
+                                      "lancer [lancer] not an active threat at 125,247",
+                                      "Alcatraz [yorkshire terrier] dead",
+                                      "warg [warg] not an active threat at 78,58",
+                                      "Ryosh [pirate gunner] left map",
+                                      "Shelkyshytt [pirate gunner] left map",
+                                      "crow [crow] dead",
+                                      "warg [warg] not an active threat at 78,57",
+                                      "Colmea [warrior] left map",
+                                      "Ryen [pirate gunner] fleeing at 34,83",
+                                      "Wyn\u0027shelytt [pirate gunner] fleeing at 172,122",
+                                      "Barosh [pirate gunner] fleeing at 41,83",
+                                      "Kyshott [pirate gunner] fleeing at 34,83",
+                                      "Wyn\u0027ryosh [pirate gunner] fleeing at 125,247",
+                                      "Baruk [pirate gunner] fleeing at 125,247",
+                                      "Dulott [pirate gunner] fleeing at 125,247",
+                                      "Konersh [pirate gunner] fleeing at 125,247",
+                                      "Shayn [pirate gunner] fleeing at 125,247",
+                                      "Banytt [pirate gunner] fleeing at 125,247",
+                                      "squirrel [squirrel] not an active threat at 84,151",
+                                      "boomrat [boomrat] dead",
+                                      "lancer [lancer] not an active threat at 125,247",
+                                      "Wyn\u0027kelyon [pirate gunner] left map",
+                                      "Jackalope [pirate gunner] left map",
+                                      "Lynx [pirate gunner] left map",
+                                      "Duwyshyn [pirate gunner] left map",
+                                      "Kolersh [pirate gunner] left map",
+                                      "Shewakysh [pirate gunner] left map",
+                                      "Kokolys [pirate gunner] fleeing at 125,247",
+                                      "Sheya [pirate gunner] fleeing at 125,247",
+                                      "Yeya [pirate gunner] fleeing at 125,247",
+                                      "Tony [pirate gunner] fleeing at 125,247",
+                                      "Wysh [pirate gunner] fleeing at 125,247",
+                                      "Sam [pirate gunner] fleeing at 125,247",
+                                      "rat [rat] dead",
+                                      "Gadorcer [warrior] left map",
+                                      "Frog [warrior] left map",
+                                      "Bico [warrior] left map",
+                                      "Rega [warrior] left map",
+                                      "Gacababust [warrior] left map",
+                                      "Bríbele [warrior] left map",
+                                      "warg [warg] not an active threat at 82,57",
+                                      "scyther [scyther] not an active threat at 125,247",
+                                      "hare [hare] not an active threat at 76,60",
+                                      "scyther [scyther] not an active threat at 125,247",
+                                      "sparrow [sparrow] dead last hit: Gunshot in the body caused the sparrow to die."
+                                  ],
+                   "ours_summary":  {
+                                        "total":  3,
+                                        "dead":  0,
+                                        "downed":  0,
+                                        "in_bed":  0
+                                    },
+                   "postures":  [
+                                    "0.4s watching",
+                                    "3.6s defend (manhunters we can handle: firing line with melee guards in front)"
+                                ],
+                   "ratio_range":  "550.74 - 631.46",
+                   "max_melee_share":  1,
+                   "perf":  {
+                                "rounds":  121,
+                                "worst_ms":  39.24,
+                                "avg_ms":  1.69,
+                                "deferred_total":  2,
+                                "deferred_max_round":  1
+                            },
+                   "slow_rounds":  [
+                                       "22.9s 39.2 ms, slowest step 38.3 ms: Dolovite ranged: shooting sparrow",
+                                       "11.2s 5.5 ms, slowest step 4.8 ms: Yana support: moving to 83,151",
+                                       "12.2s 3.4 ms, slowest step 2.5 ms: Dolovite ranged: shooting sparrow",
+                                       "7.2s 3.2 ms, slowest step 2.5 ms: Dolovite ranged (no-shot search): moving to 105,137",
+                                       "24.9s 3.2 ms, slowest step 1.9 ms: Bashkire ranged: shooting sparrow",
+                                       "19.6s 3.2 ms, slowest step 1.7 ms: Bashkire ranged (no-shot search): moving to 97,152"
+                                   ],
+                   "no_shot_search_rounds":  8,
+                   "errors":  0,
+                   "last_error":  null,
+                   "ours":  [
+                                {
+                                    "name":  "Bashkire",
+                                    "id":  1100,
+                                    "health_start":  100,
+                                    "health_now":  98,
+                                    "downed":  false,
+                                    "dead":  false,
+                                    "in_bed":  false,
+                                    "drafted":  false,
+                                    "indoors":  false,
+                                    "pos":  "126,139",
+                                    "weapon":  "bolt-action rifle (normal)",
+                                    "roles_seen":  [
+                                                       "ranged"
+                                                   ],
+                                    "actions_seen":  [
+                                                         "moving to 117,137",
+                                                         "moving to 115,139",
+                                                         "moving to 111,142",
+                                                         "moving to 107,142",
+                                                         "moving to 102,142",
+                                                         "moving to 99,142",
+                                                         "moving to 97,145",
+                                                         "moving to 96,146",
+                                                         "moving to 92,145",
+                                                         "moving to 97,152",
+                                                         "shooting sparrow",
+                                                         "holding 97,152"
+                                                     ],
+                                    "now":  "-"
+                                },
+                                {
+                                    "name":  "Yana",
+                                    "id":  1151,
+                                    "health_start":  100,
+                                    "health_now":  100,
+                                    "downed":  false,
+                                    "dead":  false,
+                                    "in_bed":  false,
+                                    "drafted":  false,
+                                    "indoors":  true,
+                                    "pos":  "81,155",
+                                    "weapon":  "none",
+                                    "roles_seen":  [
+                                                       "support"
+                                                   ],
+                                    "actions_seen":  [
+                                                         "sheltering at 88,152",
+                                                         "sheltering at 89,155",
+                                                         "sheltering at 91,151",
+                                                         "sheltering at 95,151",
+                                                         "moving to 83,151",
+                                                         "sheltering at 94,151",
+                                                         "sheltering at 83,151"
+                                                     ],
+                                    "now":  "-"
+                                },
+                                {
+                                    "name":  "Dolovite",
+                                    "id":  1094,
+                                    "health_start":  100,
+                                    "health_now":  85,
+                                    "downed":  false,
+                                    "dead":  false,
+                                    "in_bed":  false,
+                                    "drafted":  false,
+                                    "indoors":  false,
+                                    "pos":  "128,132",
+                                    "weapon":  "revolver (normal)",
+                                    "roles_seen":  [
+                                                       "ranged",
+                                                       "retreat"
+                                                   ],
+                                    "actions_seen":  [
+                                                         "moving to 101,144",
+                                                         "moving to 105,137",
+                                                         "moving to 101,143",
+                                                         "shooting sparrow",
+                                                         "moving to 86,155",
+                                                         "moving to 82,152",
+                                                         "wounded, released for treatment"
+                                                     ],
+                                    "now":  "-"
+                                }
+                            ],
+                   "ai_log":  [
+                                  "5th of Septober, 5500, 15h Engagement started on Colony (automatic)",
+                                  "5th of Septober, 5500, 15h Posture DEFEND: manhunters we can handle: firing line with melee guards in front",
+                                  "5th of Septober, 5500, 15h Watching: nearest hostile is 76 cells out; colonists keep working until it comes within 55",
+                                  "5th of Septober, 5500, 15h Hostile within 55 cells: taking positions",
+                                  "5th of Septober, 5500, 15h Dolovite: no shot from 101,144 for 3 s, looking for a firing position",
+                                  "5th of Septober, 5500, 15h Dolovite: no shot from 101,143 for 8 s, looking for a firing position",
+                                  "5th of Septober, 5500, 16h Bashkire: no shot from 92,145 for 15 s, looking for a firing position",
+                                  "5th of Septober, 5500, 16h Bashkire: no shot from 97,152 for 21 s, looking for a firing position",
+                                  "5th of Septober, 5500, 16h Dolovite is wounded and out of danger: released for treatment",
+                                  "5th of Septober, 5500, 16h Engagement over (no hostiles seen for 10 seconds). Enemies seen: 1, no longer fighting: 1. Our downed: none. Released 2 pawn(s) the AI drafted."
+                              ]
+               },
+    "final_status":  {
+                         "mode":  "auto",
+                         "aggression":  "balanced",
+                         "retreat_health_pct":  45,
+                         "rescue_downed":  true,
+                         "shelter_noncombatants":  true,
+                         "pickup_weapons":  true,
+                         "engaged":  false,
+                         "note":  "No visible hostiles on this map.",
+                         "map":  "Colony",
+                         "posture":  "defend",
+                         "why":  "",
+                         "force_ratio":  0,
+                         "our_power":  0,
+                         "their_power":  0,
+                         "rally_point":  "84,148",
+                         "threats":  [
+
+                                     ],
+                         "our_side":  [
+                                          {
+                                              "label":  "Bashkire",
+                                              "pos":  "126,139",
+                                              "role":  "ranged",
+                                              "hp":  43,
+                                              "armor_sharp_pct":  27,
+                                              "weapon_range":  36.9,
+                                              "ranged_dps":  5.6,
+                                              "melee_dps":  5.4
+                                          },
+                                          {
+                                              "label":  "Yana",
+                                              "pos":  "81,155",
+                                              "role":  "support",
+                                              "hp":  45,
+                                              "armor_sharp_pct":  16,
+                                              "melee_dps":  4
+                                          },
+                                          {
+                                              "label":  "Dolovite",
+                                              "pos":  "128,132",
+                                              "role":  "retreat",
+                                              "hp":  28,
+                                              "armor_sharp_pct":  16,
+                                              "weapon_range":  25.9,
+                                              "ranged_dps":  6.3,
+                                              "melee_dps":  4.2
+                                          }
+                                      ],
+                         "last_engagement":  "Engagement over (no hostiles seen for 10 seconds). Enemies seen: 1, no longer fighting: 1. Our downed: none. Released 2 pawn(s) the AI drafted.",
+                         "last_log":  [
+                                          "5th of Septober, 5500, 15h Engagement started on Colony (automatic)",
+                                          "5th of Septober, 5500, 15h Posture DEFEND: manhunters we can handle: firing line with melee guards in front",
+                                          "5th of Septober, 5500, 15h Watching: nearest hostile is 76 cells out; colonists keep working until it comes within 55",
+                                          "5th of Septober, 5500, 15h Hostile within 55 cells: taking positions",
+                                          "5th of Septober, 5500, 15h Dolovite: no shot from 101,144 for 3 s, looking for a firing position",
+                                          "5th of Septober, 5500, 15h Dolovite: no shot from 101,143 for 8 s, looking for a firing position",
+                                          "5th of Septober, 5500, 16h Bashkire: no shot from 92,145 for 15 s, looking for a firing position",
+                                          "5th of Septober, 5500, 16h Bashkire: no shot from 97,152 for 21 s, looking for a firing position",
+                                          "5th of Septober, 5500, 16h Dolovite is wounded and out of danger: released for treatment",
+                                          "5th of Septober, 5500, 16h Engagement over (no hostiles seen for 10 seconds). Enemies seen: 1, no longer fighting: 1. Our downed: none. Released 2 pawn(s) the AI drafted."
+                                      ]
+                     }
+}

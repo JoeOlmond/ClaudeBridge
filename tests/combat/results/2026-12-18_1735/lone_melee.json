@@ -1,0 +1,312 @@
+﻿{
+    "scenario":  "lone_melee",
+    "run":  1,
+    "passed":  false,
+    "error":  null,
+    "checks":  [
+                   {
+                       "ok":  true,
+                       "desc":  "no exceptions in the combat AI",
+                       "detail":  "errors eq 0 (got: 0)"
+                   },
+                   {
+                       "ok":  false,
+                       "desc":  "no round over 25 ms (game never stalls)",
+                       "detail":  "perf.worst_ms le 25 (got: 30.63)"
+                   },
+                   {
+                       "ok":  true,
+                       "desc":  "engaged",
+                       "detail":  "engaged_after_s ge 0 (got: 0.4)"
+                   },
+                   {
+                       "ok":  true,
+                       "desc":  "raider stopped",
+                       "detail":  "enemies.still_fighting eq 0 (got: 0)"
+                   },
+                   {
+                       "ok":  false,
+                       "desc":  "nobody died",
+                       "detail":  "ours_summary.dead eq 0 (got: 1)"
+                   },
+                   {
+                       "ok":  true,
+                       "desc":  "engagement ended",
+                       "detail":  "engagement eq ended (got: ended)"
+                   }
+               ],
+    "during":  [
+
+               ],
+    "report":  {
+                   "label":  "lone_melee",
+                   "elapsed_s":  193,
+                   "engaged_after_s":  0.4,
+                   "engagement":  "ended",
+                   "ended_after_s":  173.8,
+                   "end_summary":  "Engagement over (no hostiles seen for 10 seconds). Enemies seen: 2, no longer fighting: 2. Our downed: none. Released 2 pawn(s) the AI drafted.",
+                   "done":  true,
+                   "active_hostiles":  0,
+                   "enemies":  {
+                                   "total":  2,
+                                   "dead":  2,
+                                   "downed":  0,
+                                   "fleeing":  0,
+                                   "left_map":  0,
+                                   "still_fighting":  0,
+                                   "passive":  0
+                               },
+                   "enemy_list":  [
+                                      "Wolle [warrior] dead last hit: Wolle perished.",
+                                      "Alcatraz [yorkshire terrier] dead last hit: Missing a liver caused Alcatraz to expire."
+                                  ],
+                   "ours_summary":  {
+                                        "total":  3,
+                                        "dead":  1,
+                                        "downed":  0,
+                                        "in_bed":  0
+                                    },
+                   "postures":  [
+                                    "0.4s watching",
+                                    "55.9s defend (we clearly outmatch them (ratio 10.00); mostly melee enemies, so shooters stay put and let them run into fire)"
+                                ],
+                   "ratio_range":  "6.7 - 398.87",
+                   "max_melee_share":  1,
+                   "perf":  {
+                                "rounds":  491,
+                                "worst_ms":  30.63,
+                                "avg_ms":  1.14,
+                                "deferred_total":  9,
+                                "deferred_max_round":  3
+                            },
+                   "slow_rounds":  [
+                                       "65.7s 30.6 ms, slowest step 29.5 ms: Bashkire ranged (no-shot search): moving to 105,137",
+                                       "80.4s 28.7 ms, slowest step 27.2 ms: Bashkire ranged (no-shot search): moving to 82,138",
+                                       "56.3s 19.6 ms, slowest step 18.4 ms: Bashkire ranged: holding 101,146",
+                                       "57s 15.4 ms, slowest step 14.4 ms: Dolovite ranged: moving to 92,154",
+                                       "58.6s 14.6 ms, slowest step 13.6 ms: Yana support: arming with plasteel knife (normal 97%)",
+                                       "169.2s 12.3 ms, slowest step 12.2 ms: build our side",
+                                       "75.8s 9 ms, slowest step 8.9 ms: build our side",
+                                       "62.7s 7.3 ms, slowest step 5.9 ms: Bashkire ranged (no-shot search): moving to 105,138"
+                                   ],
+                   "no_shot_search_rounds":  193,
+                   "errors":  0,
+                   "last_error":  null,
+                   "ours":  [
+                                {
+                                    "name":  "Bashkire",
+                                    "id":  1100,
+                                    "health_start":  100,
+                                    "health_now":  80,
+                                    "downed":  false,
+                                    "dead":  false,
+                                    "in_bed":  false,
+                                    "drafted":  false,
+                                    "indoors":  true,
+                                    "pos":  "72,155",
+                                    "weapon":  "bolt-action rifle (normal)",
+                                    "roles_seen":  [
+                                                       "ranged"
+                                                   ],
+                                    "actions_seen":  [
+                                                         "holding 101,146",
+                                                         "moving to 96,146",
+                                                         "moving to 92,145",
+                                                         "holding 93,145",
+                                                         "moving to 105,138",
+                                                         "moving to 101,143",
+                                                         "moving to 105,137",
+                                                         "moving to 106,141",
+                                                         "shooting Wolle",
+                                                         "moving to 95,143",
+                                                         "moving to 91,143",
+                                                         "moving to 82,138",
+                                                         "moving to 87,140",
+                                                         "moving to 88,140",
+                                                         "moving to 96,141",
+                                                         "moving to 98,146",
+                                                         "moving to 99,147",
+                                                         "moving to 100,148",
+                                                         "moving to 101,148",
+                                                         "moving to 101,152",
+                                                         "shooting Alcatraz",
+                                                         "moving to 97,151",
+                                                         "moving to 99,153",
+                                                         "moving to 100,153",
+                                                         "moving to 101,153"
+                                                     ],
+                                    "now":  "-"
+                                },
+                                {
+                                    "name":  "Yana",
+                                    "id":  1151,
+                                    "health_start":  100,
+                                    "health_now":  "dead",
+                                    "downed":  false,
+                                    "dead":  true,
+                                    "in_bed":  false,
+                                    "drafted":  false,
+                                    "indoors":  false,
+                                    "pos":  "dead",
+                                    "weapon":  "none",
+                                    "roles_seen":  [
+                                                       "support",
+                                                       "melee"
+                                                   ],
+                                    "actions_seen":  [
+                                                         "sheltering at 94,151",
+                                                         "arming with plasteel knife",
+                                                         "moving to 113,141",
+                                                         "moving to 111,142",
+                                                         "moving to 105,142",
+                                                         "moving to 100,142",
+                                                         "moving to 97,146",
+                                                         "moving to 95,146",
+                                                         "moving to 94,146",
+                                                         "moving to 92,145",
+                                                         "charging Wolle"
+                                                     ],
+                                    "now":  "-"
+                                },
+                                {
+                                    "name":  "Dolovite",
+                                    "id":  1094,
+                                    "health_start":  100,
+                                    "health_now":  91,
+                                    "downed":  false,
+                                    "dead":  false,
+                                    "in_bed":  false,
+                                    "drafted":  false,
+                                    "indoors":  false,
+                                    "pos":  "123,132",
+                                    "weapon":  "revolver (normal)",
+                                    "roles_seen":  [
+                                                       "ranged"
+                                                   ],
+                                    "actions_seen":  [
+                                                         "moving to 92,154",
+                                                         "holding 92,154",
+                                                         "moving to 84,159",
+                                                         "holding 89,159",
+                                                         "holding 86,159",
+                                                         "holding 84,159",
+                                                         "moving to 96,151",
+                                                         "holding 84,156",
+                                                         "holding 88,154",
+                                                         "moving to 97,152",
+                                                         "moving to 95,151",
+                                                         "moving to 95,152",
+                                                         "moving to 97,149",
+                                                         "moving to 92,151",
+                                                         "moving to 96,146",
+                                                         "moving to 97,146",
+                                                         "moving to 97,144",
+                                                         "moving to 98,143",
+                                                         "moving to 97,151",
+                                                         "moving to 94,143",
+                                                         "moving to 95,144",
+                                                         "moving to 95,142",
+                                                         "moving to 102,142",
+                                                         "shooting Alcatraz",
+                                                         "moving to 100,145"
+                                                     ],
+                                    "now":  "-"
+                                }
+                            ],
+                   "ai_log":  [
+                                  "5th of Septober, 5500, 15h Engagement started on Colony (automatic)",
+                                  "5th of Septober, 5500, 15h Posture DEFEND: we clearly outmatch them (ratio 6.70); mostly melee enemies, so shooters stay put and let them run into fire",
+                                  "5th of Septober, 5500, 15h Watching: nearest hostile is 121 cells out; colonists keep working until it comes within 55",
+                                  "5th of Septober, 5500, 16h Hostile within 55 cells: taking positions",
+                                  "5th of Septober, 5500, 17h Yana goes to pick up plasteel knife (normal 97%)",
+                                  "5th of Septober, 5500, 17h Bashkire: no shot from 92,145 for 6 s, looking for a firing position",
+                                  "5th of Septober, 5500, 17h Bashkire: no shot from 101,143 for 9 s, looking for a firing position",
+                                  "5th of Septober, 5500, 17h Bashkire: no shot from 101,143 for 13 s, looking for a firing position",
+                                  "5th of Septober, 5500, 17h Dolovite: no shot from 92,154 for 13 s, looking for a firing position",
+                                  "5th of Septober, 5500, 17h Bashkire: no shot from 101,143 for 17 s, looking for a firing position",
+                                  "5th of Septober, 5500, 17h Bashkire: no shot from 91,143 for 5 s, looking for a firing position",
+                                  "5th of Septober, 5500, 17h Bashkire: no shot from 87,140 for 8 s, looking for a firing position",
+                                  "5th of Septober, 5500, 17h Yana charges Wolle",
+                                  "5th of Septober, 5500, 17h Dolovite: no shot from 84,159 for 30 s, looking for a firing position",
+                                  "5th of Septober, 5500, 18h Bashkire: no shot from 99,153 for 5 s, looking for a firing position",
+                                  "5th of Septober, 5500, 18h Dolovite: no shot from 95,151 for 63 s, looking for a firing position",
+                                  "5th of Septober, 5500, 18h Bashkire: no shot from 102,159 for 12 s, looking for a firing position",
+                                  "5th of Septober, 5500, 18h Dolovite: no shot from 95,142 for 79 s, looking for a firing position",
+                                  "5th of Septober, 5500, 19h Bashkire: no shot from 99,153 for 6 s, looking for a firing position",
+                                  "5th of Septober, 5500, 19h Bashkire: no shot from 102,159 for 5 s, looking for a firing position",
+                                  "5th of Septober, 5500, 19h Dolovite: no shot from 98,145 for 5 s, looking for a firing position",
+                                  "5th of Septober, 5500, 19h Dolovite: no shot from 97,149 for 8 s, looking for a firing position",
+                                  "5th of Septober, 5500, 19h Bashkire: no shot from 102,159 for 9 s, looking for a firing position",
+                                  "5th of Septober, 5500, 19h Engagement over (no hostiles seen for 10 seconds). Enemies seen: 2, no longer fighting: 2. Our downed: none. Released 2 pawn(s) the AI drafted."
+                              ]
+               },
+    "final_status":  {
+                         "mode":  "auto",
+                         "aggression":  "balanced",
+                         "retreat_health_pct":  45,
+                         "rescue_downed":  true,
+                         "shelter_noncombatants":  true,
+                         "pickup_weapons":  true,
+                         "engaged":  false,
+                         "note":  "No visible hostiles on this map.",
+                         "map":  "Colony",
+                         "posture":  "defend",
+                         "why":  "",
+                         "force_ratio":  0,
+                         "our_power":  0,
+                         "their_power":  0,
+                         "rally_point":  "95,157",
+                         "threats":  [
+
+                                     ],
+                         "our_side":  [
+                                          {
+                                              "label":  "Bashkire",
+                                              "pos":  "72,155",
+                                              "role":  "ranged",
+                                              "hp":  29,
+                                              "armor_sharp_pct":  27,
+                                              "weapon_range":  36.9,
+                                              "ranged_dps":  5.6,
+                                              "melee_dps":  5.3
+                                          },
+                                          {
+                                              "label":  "Dolovite",
+                                              "pos":  "123,132",
+                                              "role":  "ranged",
+                                              "hp":  34,
+                                              "armor_sharp_pct":  16,
+                                              "weapon_range":  25.9,
+                                              "ranged_dps":  6.3,
+                                              "melee_dps":  4.4
+                                          }
+                                      ],
+                         "last_engagement":  "Engagement over (no hostiles seen for 10 seconds). Enemies seen: 2, no longer fighting: 2. Our downed: none. Released 2 pawn(s) the AI drafted.",
+                         "last_log":  [
+                                          "5th of Septober, 5500, 15h Engagement started on Colony (automatic)",
+                                          "5th of Septober, 5500, 15h Posture DEFEND: we clearly outmatch them (ratio 6.70); mostly melee enemies, so shooters stay put and let them run into fire",
+                                          "5th of Septober, 5500, 15h Watching: nearest hostile is 121 cells out; colonists keep working until it comes within 55",
+                                          "5th of Septober, 5500, 16h Hostile within 55 cells: taking positions",
+                                          "5th of Septober, 5500, 17h Yana goes to pick up plasteel knife (normal 97%)",
+                                          "5th of Septober, 5500, 17h Bashkire: no shot from 92,145 for 6 s, looking for a firing position",
+                                          "5th of Septober, 5500, 17h Bashkire: no shot from 101,143 for 9 s, looking for a firing position",
+                                          "5th of Septober, 5500, 17h Bashkire: no shot from 101,143 for 13 s, looking for a firing position",
+                                          "5th of Septober, 5500, 17h Dolovite: no shot from 92,154 for 13 s, looking for a firing position",
+                                          "5th of Septober, 5500, 17h Bashkire: no shot from 101,143 for 17 s, looking for a firing position",
+                                          "5th of Septober, 5500, 17h Bashkire: no shot from 91,143 for 5 s, looking for a firing position",
+                                          "5th of Septober, 5500, 17h Bashkire: no shot from 87,140 for 8 s, looking for a firing position",
+                                          "5th of Septober, 5500, 17h Yana charges Wolle",
+                                          "5th of Septober, 5500, 17h Dolovite: no shot from 84,159 for 30 s, looking for a firing position",
+                                          "5th of Septober, 5500, 18h Bashkire: no shot from 99,153 for 5 s, looking for a firing position",
+                                          "5th of Septober, 5500, 18h Dolovite: no shot from 95,151 for 63 s, looking for a firing position",
+                                          "5th of Septober, 5500, 18h Bashkire: no shot from 102,159 for 12 s, looking for a firing position",
+                                          "5th of Septober, 5500, 18h Dolovite: no shot from 95,142 for 79 s, looking for a firing position",
+                                          "5th of Septober, 5500, 19h Bashkire: no shot from 99,153 for 6 s, looking for a firing position",
+                                          "5th of Septober, 5500, 19h Bashkire: no shot from 102,159 for 5 s, looking for a firing position",
+                                          "5th of Septober, 5500, 19h Dolovite: no shot from 98,145 for 5 s, looking for a firing position",
+                                          "5th of Septober, 5500, 19h Dolovite: no shot from 97,149 for 8 s, looking for a firing position",
+                                          "5th of Septober, 5500, 19h Bashkire: no shot from 102,159 for 9 s, looking for a firing position",
+                                          "5th of Septober, 5500, 19h Engagement over (no hostiles seen for 10 seconds). Enemies seen: 2, no longer fighting: 2. Our downed: none. Released 2 pawn(s) the AI drafted."
+                                      ]
+                     }
+}

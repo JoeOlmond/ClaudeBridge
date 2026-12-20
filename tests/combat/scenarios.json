@@ -1,0 +1,163 @@
+﻿{
+  "defaults": {
+    "base_save": "CombatTest_Base",
+    "speed": "ultrafast",
+    "step_hours": 0.2,
+    "max_game_seconds": 240,
+    "after_done_seconds": 15,
+    "config": { "mode": "auto", "aggression": "balanced", "retreat_health": 45, "rescue_downed": true,
+                "shelter_noncombatants": true, "pickup_weapons": true, "clear_rally": true },
+    "checks": [
+      { "desc": "no exceptions in the combat AI", "path": "errors", "op": "eq", "value": 0 },
+      { "desc": "no round over 25 ms (game never stalls)", "path": "perf.worst_ms", "op": "le", "value": 25 }
+    ]
+  },
+  "scenarios": [
+    {
+      "name": "lone_melee", "description": "One tribal melee raider attacks (regression of the 2026-11-29 test)",
+      "setup": [ { "tool": "combat_test_spawn", "args": { "kind": "Tribal_Warrior", "faction": "tribal", "edge": "east", "weapon": "MeleeWeapon_Club" } } ],
+      "checks": [
+        { "desc": "engaged", "path": "engaged_after_s", "op": "ge", "value": 0 },
+        { "desc": "raider stopped", "path": "enemies.still_fighting", "op": "eq", "value": 0 },
+        { "desc": "nobody died", "path": "ours_summary.dead", "op": "eq", "value": 0 },
+        { "desc": "engagement ended", "path": "engagement", "op": "eq", "value": "ended" }
+      ]
+    },
+    {
+      "name": "small_ranged", "description": "Three pirate gunners from the east",
+      "setup": [ { "tool": "combat_test_spawn", "args": { "kind": "Pirate", "faction": "pirate", "count": 3, "edge": "east", "weapon": "Gun_BoltActionRifle" } } ],
+      "checks": [
+        { "desc": "holds a defensive posture or assaults", "path": "postures", "op": "any_of", "value": "defend|assault" },
+        { "desc": "raid broken", "path": "enemies.still_fighting", "op": "eq", "value": 0 },
+        { "desc": "few no-shot searches", "path": "no_shot_search_rounds", "op": "le", "value": 30 },
+        { "desc": "nobody died", "path": "ours_summary.dead", "op": "eq", "value": 0 }
+      ]
+    },
+    {
+      "name": "big_ranged", "description": "Stress: 14 pirates with rifles and SMGs", "max_game_seconds": 300,
+      "setup": [
+        { "tool": "combat_test_spawn", "args": { "kind": "Pirate", "faction": "pirate", "count": 8, "edge": "east", "weapon": "Gun_BoltActionRifle" } },
+        { "tool": "combat_test_spawn", "args": { "kind": "Pirate", "faction": "pirate", "count": 6, "edge": "north", "weapon": "Gun_HeavySMG" } }
+      ],
+      "checks": [
+        { "desc": "low ratio: falls back or shelters", "path": "postures", "op": "any_of", "value": "fallback|shelter" },
+        { "desc": "worst round within 8 ms", "path": "perf.worst_ms", "op": "le", "value": 8 }
+      ]
+    },
+    {
+      "name": "melee_rush", "description": "Eight tribal melee warriors charge",
+      "setup": [ { "tool": "combat_test_spawn", "args": { "kind": "Tribal_Warrior", "faction": "tribal", "count": 8, "edge": "east", "weapon": "MeleeWeapon_Spear" } } ],
+      "checks": [
+        { "desc": "melee share seen as high", "path": "max_melee_share", "op": "gt", "value": 0.4 },
+        { "desc": "defends instead of charging out", "path": "postures", "op": "any_of", "value": "defend|fallback|shelter" }
+      ]
+    },
+    {
+      "name": "manhunters", "description": "Six manhunting wargs",
+      "setup": [ { "tool": "combat_test_spawn", "args": { "kind": "Warg", "faction": "manhunter", "count": 6, "edge": "south" } } ],
+      "checks": [
+        { "desc": "defend with guards or shelter", "path": "postures", "op": "any_of", "value": "defend|shelter" },
+        { "desc": "nobody died", "path": "ours_summary.dead", "op": "eq", "value": 0 }
+      ]
+    },
+    {
+      "name": "mechs", "description": "Two lancers and two scythers", "max_game_seconds": 300,
+      "setup": [
+        { "tool": "combat_test_spawn", "args": { "kind": "Mech_Lancer", "faction": "mechanoid", "count": 2, "x": "{{pawn1.x}}", "z": "{{pawn1.z+50}}" } },
+        { "tool": "combat_test_spawn", "args": { "kind": "Mech_Scyther", "faction": "mechanoid", "count": 2, "x": "{{pawn1.x+4}}", "z": "{{pawn1.z+50}}" } }
+      ],
+      "checks": [
+        { "desc": "engaged", "path": "engaged_after_s", "op": "ge", "value": 0 },
+        { "desc": "a posture was chosen", "path": "postures", "op": "any_of", "value": "defend|fallback|shelter|assault" }
+      ]
+    },
+    {
+      "name": "rescue", "description": "A colonist downed in the open while a raider stands 30 cells away",
+      "setup": [
+        { "tool": "combat_test_pawn", "args": { "pawn": "{{pawn1}}", "down": true } },
+        { "tool": "combat_test_spawn", "args": { "kind": "Pirate", "faction": "pirate", "x": "{{pawn1.x+30}}", "z": "{{pawn1.z}}", "behaviour": "defend", "weapon": "Gun_BoltActionRifle" } }
+      ],
+      "after_done_seconds": 40,
+      "checks": [
+        { "desc": "someone took a rescue action", "path": "ours[*].actions_seen", "op": "contains", "value": "rescu" },
+        { "desc": "downed colonist ends in bed", "path": "ours[name={{pawn1}}].in_bed", "op": "eq", "value": "True" }
+      ]
+    },
+    {
+      "name": "retreat", "description": "A colonist at 40% health when a raid comes",
+      "setup": [
+        { "tool": "combat_test_pawn", "args": { "pawn": "{{pawn2}}", "health_pct": 40 } },
+        { "tool": "combat_test_spawn", "args": { "kind": "Pirate", "faction": "pirate", "count": 3, "edge": "east", "weapon": "Gun_BoltActionRifle" } }
+      ],
+      "checks": [
+        { "desc": "wounded pawn retreats", "path": "ours[name={{pawn2}}].roles_seen", "op": "contains", "value": "retreat" }
+      ]
+    },
+    {
+      "name": "pickup", "description": "A colonist unarmed, a rifle on the ground beside them",
+      "setup": [
+        { "tool": "combat_test_pawn", "args": { "pawn": "{{pawn3}}", "weapon": "none" } },
+        { "tool": "spawn_thing", "args": { "def": "Gun_AssaultRifle", "x": "{{pawn3.x-3}}", "z": "{{pawn3.z}}" } },
+        { "tool": "combat_test_spawn", "args": { "kind": "Pirate", "faction": "pirate", "count": 2, "edge": "east", "weapon": "Gun_BoltActionRifle" } }
+      ],
+      "checks": [
+        { "desc": "took the support role", "path": "ours[name={{pawn3}}].roles_seen", "op": "contains", "value": "support" },
+        { "desc": "now armed", "path": "ours[name={{pawn3}}].weapon", "op": "ne", "value": "none" }
+      ]
+    },
+    {
+      "name": "siege", "description": "A pirate siege group sets up camp", "max_game_seconds": 300,
+      "setup": [ { "tool": "combat_test_spawn", "args": { "kind": "Pirate", "faction": "pirate", "count": 5, "edge": "east", "behaviour": "siege", "weapon": "Gun_BoltActionRifle" } } ],
+      "checks": [
+        { "desc": "assaults the camp (mortars win a waiting game)", "path": "postures", "op": "contains", "value": "assault" }
+      ]
+    },
+    {
+      "name": "real_raid", "description": "The game's own raid incident (staging and arrival chosen by the game)", "max_game_seconds": 400,
+      "setup": [ { "tool": "trigger_incident", "args": { "def": "RaidEnemy", "points": 300 } } ],
+      "checks": [
+        { "desc": "engaged", "path": "engaged_after_s", "op": "ge", "value": 0 },
+        { "desc": "nobody died", "path": "ours_summary.dead", "op": "eq", "value": 0 }
+      ]
+    },
+    {
+      "name": "objective", "description": "Enemies holding a point; combat_engage with an objective",
+      "setup": [
+        { "tool": "combat_test_spawn", "args": { "kind": "Pirate", "faction": "pirate", "count": 3, "x": "{{pawn1.x+45}}", "z": "{{pawn1.z}}", "behaviour": "defend", "weapon": "Gun_BoltActionRifle" } },
+        { "tool": "combat_engage", "args": { "objective_x": "{{pawn1.x+45}}", "objective_z": "{{pawn1.z}}" } }
+      ],
+      "checks": [
+        { "desc": "advances (assault)", "path": "postures", "op": "contains", "value": "assault" },
+        { "desc": "defenders beaten", "path": "enemies.still_fighting", "op": "eq", "value": 0 }
+      ]
+    },
+    {
+      "name": "override", "description": "A player order mid-fight hands that pawn to the player",
+      "setup": [ { "tool": "combat_test_spawn", "args": { "kind": "Pirate", "faction": "pirate", "count": 3, "edge": "east", "weapon": "Gun_BoltActionRifle" } } ],
+      "during": [ { "at_s": 12, "tool": "move_pawn", "args": { "pawn": "{{pawn1}}", "x": "{{pawn1.x-4}}", "z": "{{pawn1.z}}" } } ],
+      "checks": [
+        { "desc": "the AI notes the player's order", "path": "ai_log", "op": "contains", "value": "{{pawn1}}" }
+      ]
+    },
+    {
+      "name": "aggressive", "description": "Small ranged raid at aggression=aggressive",
+      "config": { "aggression": "aggressive" },
+      "setup": [ { "tool": "combat_test_spawn", "args": { "kind": "Pirate", "faction": "pirate", "count": 3, "edge": "east", "weapon": "Gun_BoltActionRifle" } } ],
+      "checks": [ { "desc": "assaults", "path": "postures", "op": "contains", "value": "assault" } ]
+    },
+    {
+      "name": "cautious", "description": "Small ranged raid at aggression=cautious",
+      "config": { "aggression": "cautious" },
+      "setup": [ { "tool": "combat_test_spawn", "args": { "kind": "Pirate", "faction": "pirate", "count": 3, "edge": "east", "weapon": "Gun_BoltActionRifle" } } ],
+      "checks": [ { "desc": "does not assault", "path": "postures", "op": "not_contains", "value": "assault" } ]
+    },
+    {
+      "name": "manual_mode", "description": "mode=manual: a raid arrives and the AI stays out", "max_game_seconds": 40,
+      "config": { "mode": "manual" },
+      "setup": [ { "tool": "combat_test_spawn", "args": { "kind": "Pirate", "faction": "pirate", "count": 2, "edge": "east", "weapon": "Gun_BoltActionRifle" } } ],
+      "checks": [ { "desc": "never engaged", "path": "engaged_after_s", "op": "eq", "value": "not engaged" } ]
+    }
+  ]
+}
+
+

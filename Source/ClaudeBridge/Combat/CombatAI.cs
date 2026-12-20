@@ -52,6 +52,7 @@ namespace ClaudeBridge
             public bool draftedByAI;
             public int lastShotTick = -1;    // last round it had a real target
             public bool searching;           // the no-shot watchdog is widening its search
+            public int releasedUntil = -1;   // released to eat or for treatment: left alone until then unless an enemy comes close
         }
 
         public class Engagement
@@ -64,11 +65,19 @@ namespace ClaudeBridge
             public IntVec3 objective = IntVec3.Invalid;
             public IntVec3 rally = IntVec3.Invalid;
             public float ratio, ourPower, theirPower;
+            public float ratioSmooth = -1f;      // exponential average of the ratio, so one shot or one step into cover does not flip the posture
+            public int postureSinceTick;
+            public float ratioAtPosture = 1f;
             public bool manual;
             public bool watching;
             public bool dry;                     // assessment only (get_combat_status with no engagement)
             public List<Fighter> top = new List<Fighter>(); // most dangerous threats, refreshed each round
             public float avgDanger = 1f;
+            public float meleeShare;             // share of the enemy's danger that must close to melee (0..1); high = funnel them
+            public double lastMs, maxMs;         // cost of one thinking round, for the performance report
+            public int deferred;                 // pawns whose turn was pushed to the next round by the time budget (last round)
+            public string slowPart; public double slowPartMs; // costliest single step of the last round (phase or pawn), for tests
+            public void Part(string what, double ms) { if (ms > slowPartMs) { slowPartMs = ms; slowPart = what; } }
             public int peakThreats;
             public readonly HashSet<int> seenEnemies = new HashSet<int>();
             public readonly Dictionary<int, PawnPlan> plans = new Dictionary<int, PawnPlan>();
@@ -106,7 +115,7 @@ namespace ClaudeBridge
             foreach (Map map in Find.Maps.ToList())
             {
                 try { UpdateMap(map, t); }
-                catch (Exception e) { Log.ErrorOnce("[ClaudeBridge] combat AI failed on map " + map + ": " + e, 0x5C1A0F0 + map.uniqueID); }
+                catch (Exception e) { CombatTestRecorder.OnError(e); Log.ErrorOnce("[ClaudeBridge] combat AI failed on map " + map + ": " + e, 0x5C1A0F0 + map.uniqueID); }
             }
             foreach (int id in Engagements.Keys.ToList())
                 if (Find.Maps.All(m => m.uniqueID != id)) Engagements.Remove(id);
@@ -144,6 +153,7 @@ namespace ClaudeBridge
             foreach (var f in threats) eng.seenEnemies.Add(f.thing.thingIDNumber);
             eng.peakThreats = Math.Max(eng.peakThreats, threats.Count);
             Think(eng, t);
+            CombatTestRecorder.OnRound(eng);
         }
 
         static readonly Dictionary<int, IntVec3> pendingObjective = new Dictionary<int, IntVec3>();
@@ -198,6 +208,7 @@ namespace ClaudeBridge
                              ". Our downed: " + (eng.downedOurs.Count == 0 ? "none" : string.Join(", ", eng.downedOurs)) +
                              ". Released " + released + " pawn(s) the AI drafted.";
             eng.Note(summary);
+            CombatTestRecorder.OnEnd(eng, summary);
             lastSummary = summary;
             lastLog = eng.log.ToList();
             Announce(eng, "Combat AI: engagement over", summary);
@@ -254,14 +265,27 @@ namespace ClaudeBridge
         static void Think(Engagement eng, int t)
         {
             Map map = eng.map;
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            CombatEval.ClearCache();
+            eng.slowPart = null; eng.slowPartMs = 0;
             BuildOurSide(eng);
+            eng.Part("build our side", sw.Elapsed.TotalMilliseconds);
+            double mark = sw.Elapsed.TotalMilliseconds;
             ScoreDanger(eng);
+            eng.Part("score danger", sw.Elapsed.TotalMilliseconds - mark);
+            {
+                var live = eng.threats.Where(e => !e.fleeing).ToList();
+                float tot = live.Sum(e => e.danger);
+                eng.meleeShare = tot <= 0f ? 0f : live.Where(e => !e.IsRanged).Sum(e => e.danger) / tot;
+            }
             eng.top = eng.threats.OrderByDescending(x => x.danger).Take(10).ToList();
             eng.avgDanger = eng.threats.Count == 0 ? 1f : Mathf.Max(0.1f, eng.threats.Average(e => e.danger));
 
             if (t >= eng.nextPostureTick)
             {
+                mark = sw.Elapsed.TotalMilliseconds;
                 ChoosePosture(eng);
+                eng.Part("choose posture", sw.Elapsed.TotalMilliseconds - mark);
                 eng.nextPostureTick = t + 180;
             }
 
@@ -308,7 +332,10 @@ namespace ClaudeBridge
 
             var groupCentroid = Centroid(eng.ours.Where(o => o.pawn != null && Role(eng, o.pawn) != "retreat").Select(o => o.pos));
 
-            foreach (Fighter me in eng.ours)
+            // Pawns that waited longest think first, so the time budget below never starves the same pawn twice.
+            var order = eng.ours.OrderBy(o => o.pawn != null && eng.plans.TryGetValue(o.pawn.thingIDNumber, out PawnPlan q) ? q.nextThink : -1).ToList();
+            eng.deferred = 0;
+            foreach (Fighter me in order)
             {
                 Pawn p = me.pawn;
                 if (p == null) continue; // turrets fight on their own
@@ -326,11 +353,21 @@ namespace ClaudeBridge
                 if (plan.manualUntil > t) { plan.action = "manual (player order)"; continue; }
 
                 bool urgent = me.pawn.mindState?.meleeThreat != null && plan.role != "melee";
+                // A rescue in progress is left to finish (re-thinking it replaced the carry job and the rescue started over).
+                if (!urgent && p.CurJobDef == JobDefOf.Rescue && p.CurJob == plan.issued) continue;
+                // Released to eat or for treatment: leave them be for a while, or they get drafted back as soon as they
+                // step out of the shelter and released again on the next think.
+                if (!urgent && t < plan.releasedUntil && !p.Drafted &&
+                    NearestDist(p.Position, eng.threats.Where(e => !e.fleeing).Select(e => e.pos)) > 10f) continue;
                 if (t < plan.nextThink && !urgent && !TargetGone(plan)) continue;
+                // Time budget: a big fight must never stall the game. Over budget, the rest wait one more round
+                // (they keep their current orders), except pawns in melee trouble.
+                if (!urgent && sw.Elapsed.TotalMilliseconds > ThinkBudgetMs) { eng.deferred++; continue; }
                 plan.nextThink = t + 75 + (p.thingIDNumber % 4) * 8;
 
                 string role = Role(eng, p);
                 if (role != plan.role) { plan.role = role; }
+                double pawnStart = sw.Elapsed.TotalMilliseconds;
                 try
                 {
                     switch (role)
@@ -344,13 +381,26 @@ namespace ClaudeBridge
                 }
                 catch (Exception e)
                 {
+                    CombatTestRecorder.OnError(e);
                     Log.ErrorOnce("[ClaudeBridge] combat AI pawn think failed for " + p.LabelShort + ": " + e, 0x5C1A100 + p.thingIDNumber % 1000);
                 }
+                eng.Part(p.LabelShort + " " + role + (plan.searching ? " (no-shot search)" : "") + ": " + plan.action, sw.Elapsed.TotalMilliseconds - pawnStart);
             }
 
             // Rescue: one free pawn at a time per downed colonist, only where it is safe.
+            mark = sw.Elapsed.TotalMilliseconds;
             if (ClaudeBridgeMod.Settings?.combatRescue ?? true) TryRescues(eng, t);
+            eng.Part("rescues", sw.Elapsed.TotalMilliseconds - mark);
+
+            eng.lastMs = sw.Elapsed.TotalMilliseconds;
+            if (eng.lastMs > eng.maxMs) eng.maxMs = eng.lastMs;
         }
+
+        /// <summary>Hard limit on scoring cells for one pawn in one think.</summary>
+        const double PawnCellBudgetMs = 4.0;
+
+        /// <summary>Soft limit on one thinking round (rounds run about 3 times per game second).</summary>
+        const double ThinkBudgetMs = 3.0;
 
         static bool TargetGone(PawnPlan plan)
         {
@@ -431,7 +481,11 @@ namespace ClaudeBridge
             eng.ourPower = ourDps * ourHp;
             eng.theirPower = theirDps * theirHp;
             eng.ratio = eng.theirPower <= 0.01f ? 99f : eng.ourPower / eng.theirPower;
-            float r = eng.ratio * AggrRatio;
+            // Smooth on a log scale (ratios run from 0.05 to 99): a raider stepping out of view or one wound must not
+            // swing the whole squad between postures. Big changes still get through within two or three checks.
+            float lr = Mathf.Log(Mathf.Clamp(eng.ratio, 0.01f, 99f));
+            eng.ratioSmooth = eng.ratioSmooth < 0f ? lr : Mathf.Lerp(eng.ratioSmooth, lr, 0.4f);
+            float r = Mathf.Exp(eng.ratioSmooth) * AggrRatio;
 
             string old = eng.posture, why;
             bool home = map.IsPlayerHome;
@@ -468,6 +522,16 @@ namespace ClaudeBridge
             else { p = "shelter"; why = "heavily outmatched (ratio " + eng.ratio.ToString("0.00") + "): hide indoors and only shoot what comes through the door"; }
 
             if (meleeHeavy && p == "assault" && home && eng.forcedPosture == null) { p = "defend"; why += "; mostly melee enemies, so shooters stay put and let them run into fire"; }
+
+            // Dwell: every posture change re-targets every pawn, so pawns ran back and forth under fire when the ratio sat
+            // near a threshold. Keep a posture at least 10 s unless the odds moved a lot (x1.8 either way) since it was chosen.
+            int now = Find.TickManager.TicksGame;
+            if (p != old && eng.forcedPosture == null && active.Count > 0 && eng.log.Count > 1 && now - eng.postureSinceTick < 600)
+            {
+                float change = eng.ratioAtPosture <= 0f ? 99f : r / eng.ratioAtPosture;
+                if (change < 1.8f && change > 1f / 1.8f) { p = old; why = eng.postureWhy; }
+            }
+            if (p != old || eng.postureSinceTick == 0) { eng.postureSinceTick = now; eng.ratioAtPosture = r; }
 
             eng.posture = p;
             eng.postureWhy = why;
@@ -518,7 +582,13 @@ namespace ClaudeBridge
             IntVec3 best = BestCell(eng, me, plan, groupCentroid, radius, null, leashBonus);
             if (best.IsValid && best != p.Position)
             {
-                float here = ScoreCell(eng, me, p.Position, groupCentroid, 0f, null, out _, leashBonus);
+                // Walking to a cell already: judge the new pick against where we are going, not against the cell we
+                // happen to be crossing (that comparison redirected pawns every think and made them zigzag under fire).
+                bool goingThere = walking && plan.dest.IsValid && plan.dest != best && plan.dest.Standable(map);
+                float here = goingThere
+                    ? ScoreCell(eng, me, plan.dest, groupCentroid, plan.dest.DistanceTo(p.Position), null, out _, leashBonus) + 0.25f
+                    : ScoreCell(eng, me, p.Position, groupCentroid, 0f, null, out _, leashBonus);
+                if (goingThere && plan.cellScore <= here + 0.35f) { plan.action = "moving to " + Util.Cell(plan.dest); return; }
                 // Moving costs shooting time: only move for a clear gain.
                 // (A fixed margin: scores carry large absolute offsets, e.g. distance to a far objective, so a relative one froze assaults.)
                 // A stuck shooter moves for any gain, as long as the new cell has a shot or a view of the approach.
@@ -591,9 +661,18 @@ namespace ClaudeBridge
             IntVec3 best = IntVec3.Invalid;
             float bestScore = float.MinValue;
             string bestWhy = "";
-            foreach (var kv in reach)
+            // Cost guard: the wide no-shot search scored ~1000 cells x 6 threats of shot-line checks (30 ms for one pawn).
+            // A shooter searching for a shot only needs cells within its range of some threat; and scoring stops after
+            // a few ms, nearest cells first, keeping the best found so far.
+            bool needShot = leashBonus > 0f && me.IsRanged;
+            var near = needShot ? eng.top.Take(6).Select(e => e.pos).ToList() : null;
+            var cells = reach.OrderBy(kv => kv.Value);
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            foreach (var kv in cells)
             {
                 IntVec3 c = kv.Key;
+                if (watch.Elapsed.TotalMilliseconds > PawnCellBudgetMs && best.IsValid) break;
+                if (needShot && c != p.Position && !near.Any(t => t.DistanceTo(c) <= me.range + 1f)) continue;
                 if (c != p.Position && !Usable(eng, p, c)) continue;
                 float s = ScoreCell(eng, me, c, groupCentroid, kv.Value, kiteFrom, out string why, leashBonus);
                 if (c == p.Position && leashBonus <= 0f) s += 0.3f; // stability (not for a shooter stuck without a shot)
@@ -673,6 +752,11 @@ namespace ClaudeBridge
             if (terr != null && terr.IsWater) score -= 0.8f;
             if (c.ContainsStaticFire(map)) score -= 50f;
 
+            // Funnel: against a melee-heavy enemy, every open side is another attacker who can reach us at once
+            // (only one pawn per cell can strike a target). A corner or corridor cell makes them queue.
+            if (eng.meleeShare > 0.3f && !eng.dry)
+                score -= (OpenSides(map, c) - 3) * 0.12f * eng.meleeShare * (me.IsRanged ? 1f : 0.5f);
+
             // Posture
             string pos = eng.posture;
             if (pos == "defend" || pos == "fallback")
@@ -740,6 +824,15 @@ namespace ClaudeBridge
 
         // ------------------------------------------------------------------ melee
 
+        /// <summary>Numbers in melee: other melee enemies near the target join in (an animal with its master, a warband),
+        /// our other melee fighters near it share the load.</summary>
+        static float MeleeOdds(Engagement eng, Fighter target, Fighter me)
+        {
+            int theirs = eng.threats.Count(x => x.pawn != null && !x.fleeing && x.meleeDps > 0.5f && x.pos.DistanceTo(target.pos) <= 5f);
+            int ours = 1 + eng.ours.Count(o => o.pawn != null && o.pawn != me.pawn && !o.IsRanged && o.meleeDps > 0.5f && o.pos.DistanceTo(target.pos) <= 6f);
+            return Mathf.Clamp((float)ours / Mathf.Max(1, theirs), 0.25f, 3f);
+        }
+
         static void ThinkMelee(Engagement eng, Fighter me, PawnPlan plan, IntVec3 groupCentroid)
         {
             Map map = eng.map;
@@ -751,7 +844,7 @@ namespace ClaudeBridge
             IntVec3 anchor = eng.posture == "assault" ? p.Position : (eng.rally.IsValid ? eng.rally : groupCentroid);
 
             Fighter best = null;
-            float bestVal = 0f;
+            float bestVal = 0f, bestWin = 0f;
             foreach (Fighter e in eng.threats)
             {
                 if (e.isTurret && eng.posture != "assault") continue;
@@ -770,11 +863,16 @@ namespace ClaudeBridge
                 float val = e.danger * Mathf.Clamp(win, 0.1f, 4f) / (1f + ttr * 0.4f) - approachFire * RiskWeight;
                 if (threatensShooter) val *= 2f;
                 if (e.IsRanged && !e.isTurret) val *= 1.3f;   // gunners are weak up close
-                if (val > bestVal) { bestVal = val; best = e; }
+                if (val > bestVal) { bestVal = val; best = e; bestWin = win * MeleeOdds(eng, e, me); }
             }
 
-            bool charge = best != null && (eng.posture == "assault" || best.pos.DistanceTo(p.Position) <= 9f ||
-                                           shooters.Any(s => s.pos.DistanceTo(best.pos) <= 4f) || !best.IsRanged);
+            bool rescueCharge = best != null && (shooters.Any(s => s.pos.DistanceTo(best.pos) <= 4f) ||
+                                (best.pawn?.CurJob?.targetA.Thing is Pawn victim && victim.Faction == Faction.OfPlayer && victim.Downed));
+            // A charge must be a fight we expect to win (our share of the exchange), unless the enemy is on our shooters
+            // or a downed colonist. A knife-armed hauler charged a club warrior and his dog and died while the shooters
+            // had no shot past her; against melee raiders the doctrine is to hold and let them run into fire.
+            bool fair = best != null && bestWin >= (eng.posture == "assault" ? 0.8f : 1.2f);
+            bool charge = best != null && (rescueCharge || (fair && (eng.posture == "assault" || best.pos.DistanceTo(p.Position) <= 9f || !best.IsRanged)));
             if (charge && bestVal > 0.2f)
             {
                 if (plan.target == best.thing && p.CurJob == plan.issued && p.CurJobDef == JobDefOf.AttackMelee) return;
@@ -811,6 +909,8 @@ namespace ClaudeBridge
                 foreach (Fighter e in eng.threats.Where(x => x.IsRanged).Take(8)) s += CombatEval.Cover(c, e.pos, map) * 0.4f;
                 if (c.GetDoor(map) != null) s += eng.threats.All(x => x.isAnimal) ? 1.0f : -0.5f; // block a doorway against animals
                 if (c == p.Position) s += 0.4f;
+                // Against a melee rush, hold where few of them can reach us at once: a hallway or the mouth of a door.
+                if (eng.meleeShare > 0.4f) s += (8 - OpenSides(map, c)) * 0.2f * eng.meleeShare;
                 if (s > bs) { bs = s; bestCell = c; }
             }
             if (bestCell.IsValid && bestCell != p.Position && bestCell.DistanceTo(p.Position) > 1.5f)
@@ -829,7 +929,7 @@ namespace ClaudeBridge
             if (nearest > 22f && !seen)
             {
                 // Safe: let the game's own AI take them to a bed and a doctor.
-                if (plan.draftedByAI && p.Drafted) { p.drafter.Drafted = false; eng.Note(p.LabelShort + " is wounded and out of danger: released for treatment"); }
+                if (plan.draftedByAI && p.Drafted) { p.drafter.Drafted = false; plan.releasedUntil = Find.TickManager.TicksGame + 1800; eng.Note(p.LabelShort + " is wounded and out of danger: released for treatment"); }
                 plan.action = "wounded, released for treatment";
                 plan.reason = "health " + Util.Pct(p.health.summaryHealth.SummaryHealthPercent) + "%";
                 return;
@@ -906,6 +1006,7 @@ namespace ClaudeBridge
                 if (plan.draftedByAI && p.Drafted && food < 0.2f)
                 {
                     p.drafter.Drafted = false;
+                    plan.releasedUntil = Find.TickManager.TicksGame + 1800;
                     plan.action = "released to eat"; plan.reason = "food " + Util.Pct(food) + "% while sheltering";
                     eng.Note(p.LabelShort + " is starving in shelter: released to eat");
                     return;
@@ -943,6 +1044,7 @@ namespace ClaudeBridge
             {
                 if (downed.InBed() || downed.ParentHolder is Pawn_CarryTracker) continue;
                 if (eng.plans.Values.Any(pl => pl.target == downed && pl.pawn?.CurJob == pl.issued)) continue;
+                if (map.mapPawns.FreeColonistsSpawned.Any(r => r.CurJobDef == JobDefOf.Rescue && r.CurJob.targetA.Thing == downed)) continue;
                 float danger = NearestDist(downed.Position, eng.threats.Where(e => !e.fleeing).Select(e => e.pos));
                 bool exposed = eng.threats.Any(e => e.IsRanged && e.pos.DistanceTo(downed.Position) <= e.range && CombatEval.Los(e.pos, downed.Position, map));
                 if (danger < 12f || (exposed && eng.posture != "assault")) continue;
@@ -1024,15 +1126,13 @@ namespace ClaudeBridge
         static Dictionary<IntVec3, float> Flood(Map map, Pawn p, IntVec3 start, float maxCost)
         {
             var dist = new Dictionary<IntVec3, float> { [start] = 0f };
-            var open = new List<IntVec3> { start };
+            var heap = new MinHeap();
+            heap.Push(start, 0f);
             int guard = 0;
-            while (open.Count > 0 && guard++ < 4000)
+            while (heap.Count > 0 && guard++ < 8000)
             {
-                // small, so a linear min is fine
-                int bi = 0; float bd = dist[open[0]];
-                for (int i = 1; i < open.Count; i++) { float d = dist[open[i]]; if (d < bd) { bd = d; bi = i; } }
-                IntVec3 cur = open[bi];
-                open.RemoveAt(bi);
+                IntVec3 cur = heap.Pop(out float bd);
+                if (dist.TryGetValue(cur, out float known) && bd > known + 0.0001f) continue; // stale entry
                 for (int k = 0; k < 8; k++)
                 {
                     IntVec3 n = cur + GenAdj.AdjacentCells[k];
@@ -1049,25 +1149,84 @@ namespace ClaudeBridge
                     float nd = bd + (diag ? 1.41f : 1f) + (n.GetTerrain(map)?.pathCost ?? 0) * 0.02f;
                     if (nd > maxCost) continue;
                     if (dist.TryGetValue(n, out float old) && old <= nd) continue;
-                    if (!dist.ContainsKey(n)) open.Add(n);
                     dist[n] = nd;
+                    heap.Push(n, nd);
                 }
             }
             return dist;
         }
 
+        /// <summary>Binary min-heap keyed by path cost (the old flood did a linear scan of the open list for every cell).</summary>
+        sealed class MinHeap
+        {
+            readonly List<IntVec3> items = new List<IntVec3>();
+            readonly List<float> keys = new List<float>();
+            public int Count => items.Count;
+
+            public void Push(IntVec3 c, float key)
+            {
+                items.Add(c); keys.Add(key);
+                int i = items.Count - 1;
+                while (i > 0)
+                {
+                    int parent = (i - 1) / 2;
+                    if (keys[parent] <= keys[i]) break;
+                    Swap(i, parent); i = parent;
+                }
+            }
+
+            public IntVec3 Pop(out float key)
+            {
+                key = keys[0];
+                IntVec3 top = items[0];
+                int last = items.Count - 1;
+                items[0] = items[last]; keys[0] = keys[last];
+                items.RemoveAt(last); keys.RemoveAt(last);
+                int n = items.Count, i = 0;
+                while (true)
+                {
+                    int l = 2 * i + 1, r = l + 1, m = i;
+                    if (l < n && keys[l] < keys[m]) m = l;
+                    if (r < n && keys[r] < keys[m]) m = r;
+                    if (m == i) break;
+                    Swap(i, m); i = m;
+                }
+                return top;
+            }
+
+            void Swap(int a, int b)
+            {
+                IntVec3 c = items[a]; items[a] = items[b]; items[b] = c;
+                float k = keys[a]; keys[a] = keys[b]; keys[b] = k;
+            }
+        }
+
+        /// <summary>How many of the 8 neighbours a pawn could walk into (or be attacked from). Low = corridor, doorway or corner.</summary>
+        static int OpenSides(Map map, IntVec3 c)
+        {
+            int n = 0;
+            for (int k = 0; k < 8; k++)
+            {
+                IntVec3 a = c + GenAdj.AdjacentCells[k];
+                if (a.InBounds(map) && a.Walkable(map)) n++;
+            }
+            return n;
+        }
+
         /// <summary>True if one of our pawns stands on or right beside the firing line, closer than the target.</summary>
         static bool FriendInLine(Engagement eng, Pawn shooter, IntVec3 from, IntVec3 to)
         {
+            // Only misses can hit an ally, and the game lets a shooter fire safely over allies within 5 cells of itself
+            // (RimWorld wiki, Combat). So only a friend farther along the line than that is a real risk.
             float len = from.DistanceTo(to);
-            if (len < 3f) return false;
+            if (len <= 6f) return false;
             Vector3 a = from.ToVector3Shifted(), dir = (to.ToVector3Shifted() - a) / len;
             foreach (Fighter o in eng.ours)
             {
                 if (o.pawn == null || o.pawn == shooter) continue;
                 Vector3 v = o.pos.ToVector3Shifted() - a;
                 float along = Vector3.Dot(v, dir);
-                if (along < 1.5f || along > len - 1f) continue;
+                if (along <= 5f || along > len - 1f) continue;
                 float off = (v - dir * along).magnitude;
                 if (off < 0.9f) return true;
             }
@@ -1158,6 +1317,13 @@ namespace ClaudeBridge
                 d["ordered"] = eng.manual;
                 if (eng.watching) d["watching"] = "hostiles are far off; colonists keep working until one comes within 55 cells";
                 if (eng.objective.IsValid) d["objective"] = Util.Cell(eng.objective);
+                d["perf"] = new Dictionary<string, object>
+                {
+                    { "round_ms", Math.Round(eng.lastMs, 2) }, { "worst_round_ms", Math.Round(eng.maxMs, 2) },
+                    { "pawns_deferred_last_round", eng.deferred }, { "budget_ms", ThinkBudgetMs },
+                    { "shot_checks_cached", CombatEval.cacheHits }, { "shot_checks_run", CombatEval.cacheMisses },
+                    { "melee_share", Math.Round(eng.meleeShare, 2) },
+                };
             }
             d["map"] = map.Parent?.LabelCap.ToString();
             d["posture"] = view.posture;

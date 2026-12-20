@@ -238,9 +238,21 @@ namespace ClaudeBridge
             if (shooter.rangedVerb == null) return false;
             float d = from.DistanceTo(target);
             if (d > shooter.range || d < shooter.minRange) return false;
-            try { return shooter.rangedVerb.TryFindShootLineFromTo(from, new LocalTargetInfo(target), out ShootLine _); }
-            catch { return Los(from, target, map); }
+            // The shot-line search is the most expensive call in cell scoring; within one round the answer for the same
+            // shooter, cell and target does not change, so it is remembered until the next round (ClearCache).
+            var key = (shooter.thing.thingIDNumber, map.cellIndices.CellToIndex(from), map.cellIndices.CellToIndex(target));
+            if (shootCache.TryGetValue(key, out bool known)) { cacheHits++; return known; }
+            bool ok;
+            try { ok = shooter.rangedVerb.TryFindShootLineFromTo(from, new LocalTargetInfo(target), out ShootLine _); }
+            catch { ok = Los(from, target, map); }
+            shootCache[key] = ok;
+            cacheMisses++;
+            return ok;
         }
+
+        static readonly Dictionary<(int, int, int), bool> shootCache = new Dictionary<(int, int, int), bool>();
+        public static int cacheHits, cacheMisses;
+        public static void ClearCache() { shootCache.Clear(); cacheHits = 0; cacheMisses = 0; }
 
         /// <summary>Expected damage per second `a` (shooting from `from`) deals to `b` standing at `to`.</summary>
         public static float RangedDamageRate(Fighter a, IntVec3 from, Fighter b, IntVec3 to, Map map)

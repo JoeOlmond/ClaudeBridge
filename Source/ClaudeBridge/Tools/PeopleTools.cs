@@ -62,7 +62,7 @@ namespace ClaudeBridge
                 Handler = a =>
                 {
                     Pawn p = PawnArg(a, anyPawn: true);
-                    return new Dictionary<string, object>
+                    var inv = new Dictionary<string, object>
                     {
                         { "pawn", Clean(p.LabelShort) + " (" + p.thingIDNumber + ")" },
                         { "equipment", p.equipment?.AllEquipmentListForReading.Select(ItemText).ToList() },
@@ -70,6 +70,12 @@ namespace ClaudeBridge
                         { "inventory", p.inventory?.innerContainer.Select(ItemText).ToList() },
                         { "carrying", p.carryTracker?.CarriedThing != null ? ItemText(p.carryTracker.CarriedThing) : null }
                     };
+                    var notes = ItemNotes.For(((IEnumerable<Thing>)p.equipment?.AllEquipmentListForReading ?? new List<Thing>())
+                        .Concat((IEnumerable<Thing>)p.apparel?.WornApparel ?? new List<Thing>())
+                        .Concat((IEnumerable<Thing>)p.inventory?.innerContainer ?? new List<Thing>())
+                        .Concat(new[] { p.carryTracker?.CarriedThing }));
+                    if (notes != null) inv["item_notes"] = notes;
+                    return inv;
                 }
             };
 

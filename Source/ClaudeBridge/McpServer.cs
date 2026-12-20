@@ -23,7 +23,7 @@ namespace ClaudeBridge
     public static class McpServer
     {
         const string ServerName = "persona-core";
-        public const string Version = "0.15.0";
+        public const string Version = "0.15.1";
         const string ServerVersion = Version;
         const string DefaultProtocol = "2025-06-18";
 

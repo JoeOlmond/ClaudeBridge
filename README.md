@@ -67,6 +67,7 @@ The `Guides/` folder holds how-to guides in Markdown: `getting-started`, `buildi
 | Outside gameplay | `list_saves`, `load_game`, `save_game`, `quick_start_game`, `go_to_main_menu`, `set_storyteller` |
 | Colony | `get_colony_overview`, `list_colonists`, `get_colonist`, `get_research`, `list_workbenches`, `get_alerts` |
 | Map & view | `get_map_region` (ASCII), `find_things`, `inspect_cell` (room stats), `screenshot` (real image of an area), `focus_camera` |
+| Item notes | `item_note_add` (pros, cons, tips on any kind of thing; kept across colonies), `item_notes`, `item_note_remove`; shown in `find_things`, `get_inventory`, `inspect_thing`, `query_defs` |
 | Plans (design before building) | `plan_new`, `plan_add`, `plan_erase`, `plan_transform`, `plan_copy`, `plan_view`, `plan_apply`, `plan_capture`, `plan_list`, `plan_delete` |
 | Building | `place_blueprint`, `build_roof`, `create_zone`, `list_buildable`, `query_defs` |
 | Pawns | `set_work_priority`, `set_schedule`, `draft`, `move_pawn`, `attack`, `assign_owner` |

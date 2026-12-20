@@ -24,6 +24,12 @@ Before a new game or a long session, find out what the player wants: a story the
 
 Pawns can be named by short name or by id. Coordinates are map cells: x to the east, z to the north.
 
+## Item notes: write down what you learn about things
+
+When you learn something about a kind of item, weapon, apparel, drug, food or building that the game does not spell out, attach it as a note: `item_note_add def=<defName or label>` with `pros`, `cons` and/or `tips` (arrays of short lines). Tips are the "how": *to use X, first do Y*; *X is best used in Y*; *X needs Y researched*. Notes belong to the def, so every copy shows them, and they are kept across colonies and saves.
+
+They come back on their own: `find_things`, `get_inventory`, `inspect_thing` and `query_defs` add an `item_notes` entry for anything that has notes. Read them before deciding how to use something. `item_notes` lists or searches them (`on_map=true` for what is on this map); `item_note_remove` drops a line that proved wrong. Keep each line one fact; don't record what the item's own description already says.
+
 ## Act in bursts, then wait
 
 Do not hover over the game polling every few seconds. That wastes calls and context for no progress.

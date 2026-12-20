@@ -1,0 +1,292 @@
+﻿{
+    "scenario":  "melee_rush",
+    "run":  1,
+    "passed":  false,
+    "error":  null,
+    "checks":  [
+                   {
+                       "ok":  true,
+                       "desc":  "no exceptions in the combat AI",
+                       "detail":  "errors eq 0 (got: 0)"
+                   },
+                   {
+                       "ok":  false,
+                       "desc":  "no round over 25 ms (game never stalls)",
+                       "detail":  "perf.worst_ms le 25 (got: 45.11)"
+                   },
+                   {
+                       "ok":  true,
+                       "desc":  "melee share seen as high",
+                       "detail":  "max_melee_share gt 0.4 (got: 1)"
+                   },
+                   {
+                       "ok":  true,
+                       "desc":  "defends instead of charging out",
+                       "detail":  "postures any_of defend|fallback|shelter (got: 0.5s watching, 19.5s shelter (heavily outmatched (ratio 0.06): hide indoors and only shoot what comes through the door), 138.7s watching)"
+                   }
+               ],
+    "during":  [
+
+               ],
+    "report":  {
+                   "label":  "melee_rush",
+                   "elapsed_s":  243.9,
+                   "engaged_after_s":  0.5,
+                   "engagement":  "ended",
+                   "ended_after_s":  232.5,
+                   "end_summary":  "Engagement over (no hostiles seen for 10 seconds). Enemies seen: 9, no longer fighting: 9. Our downed: none. Released 3 pawn(s) the AI drafted.",
+                   "done":  true,
+                   "active_hostiles":  0,
+                   "enemies":  {
+                                   "total":  19,
+                                   "dead":  1,
+                                   "downed":  1,
+                                   "fleeing":  9,
+                                   "left_map":  8,
+                                   "still_fighting":  0,
+                                   "passive":  0
+                               },
+                   "enemy_list":  [
+                                      "Biabríxosño [warrior] left map",
+                                      "Rawsheen [pirate gunner] fleeing at 25,82",
+                                      "Red [warrior] left map",
+                                      "boomrat [boomrat] fleeing at 86,151",
+                                      "Ram [warrior] left map",
+                                      "Kin\u0027oyuk [pirate gunner] fleeing at 125,247",
+                                      "Byott [pirate gunner] fleeing at 125,247",
+                                      "Kin\u0027deuk [pirate gunner] fleeing at 125,247",
+                                      "Kolen [pirate gunner] fleeing at 125,247",
+                                      "Kin\u0027shoysh [pirate gunner] fleeing at 125,247",
+                                      "Yosheytt [pirate gunner] fleeing at 125,247",
+                                      "hare [hare] downed at 169,112",
+                                      "mink [mink] fleeing at 182,113",
+                                      "porcupine [porcupine] dead last hit: Stab in the body caused the porcupine to die.",
+                                      "Ape [warrior] left map",
+                                      "Purple [warrior] left map",
+                                      "Tona [warrior] left map",
+                                      "Abanve [warrior] left map",
+                                      "Legua [warrior] left map"
+                                  ],
+                   "ours_summary":  {
+                                        "total":  3,
+                                        "dead":  0,
+                                        "downed":  0,
+                                        "in_bed":  0
+                                    },
+                   "postures":  [
+                                    "0.5s watching",
+                                    "19.5s shelter (heavily outmatched (ratio 0.06): hide indoors and only shoot what comes through the door)",
+                                    "138.7s watching"
+                                ],
+                   "ratio_range":  "0.06 - 99",
+                   "max_melee_share":  1,
+                   "perf":  {
+                                "rounds":  527,
+                                "worst_ms":  45.11,
+                                "avg_ms":  1,
+                                "deferred_total":  10,
+                                "deferred_max_round":  2
+                            },
+                   "slow_rounds":  [
+                                       "22.6s 45.1 ms, slowest step 45 ms: build our side",
+                                       "71.7s 13.8 ms, slowest step 12.5 ms: Yana melee: moving to 65,148",
+                                       "46s 10.3 ms, slowest step 10.2 ms: build our side",
+                                       "22s 5.5 ms, slowest step 4.8 ms: Dolovite ranged: moving to 95,151",
+                                       "53.7s 5.1 ms, slowest step 4.1 ms: Dolovite ranged: moving to 72,152",
+                                       "53s 4.5 ms, slowest step 3.8 ms: Bashkire ranged: moving to 74,152",
+                                       "54.4s 4.4 ms, slowest step 3.7 ms: Bashkire ranged: moving to 71,152",
+                                       "27.6s 4.4 ms, slowest step 3.6 ms: Bashkire ranged: moving to 103,148"
+                                   ],
+                   "no_shot_search_rounds":  0,
+                   "errors":  0,
+                   "last_error":  null,
+                   "ours":  [
+                                {
+                                    "name":  "Bashkire",
+                                    "id":  1100,
+                                    "health_start":  100,
+                                    "health_now":  100,
+                                    "downed":  false,
+                                    "dead":  false,
+                                    "in_bed":  false,
+                                    "drafted":  false,
+                                    "indoors":  false,
+                                    "pos":  "117,149",
+                                    "weapon":  "bolt-action rifle (normal)",
+                                    "roles_seen":  [
+                                                       "ranged"
+                                                   ],
+                                    "actions_seen":  [
+                                                         "moving to 103,148",
+                                                         "sheltering at 103,148",
+                                                         "moving to 84,159",
+                                                         "moving to 74,152",
+                                                         "moving to 71,152",
+                                                         "sheltering at 87,152",
+                                                         "sheltering at 82,151",
+                                                         "sheltering at 78,152",
+                                                         "sheltering at 72,152",
+                                                         "sheltering at 71,152",
+                                                         "moving to 64,149",
+                                                         "sheltering at 66,149",
+                                                         "sheltering at 64,149",
+                                                         "moving to 63,143",
+                                                         "sheltering at 63,143",
+                                                         "working",
+                                                         "moving to 86,149",
+                                                         "sheltering at 86,149"
+                                                     ],
+                                    "now":  "-"
+                                },
+                                {
+                                    "name":  "Yana",
+                                    "id":  1151,
+                                    "health_start":  100,
+                                    "health_now":  100,
+                                    "downed":  false,
+                                    "dead":  false,
+                                    "in_bed":  false,
+                                    "drafted":  false,
+                                    "indoors":  false,
+                                    "pos":  "95,152",
+                                    "weapon":  "plasteel knife (normal 97%)",
+                                    "roles_seen":  [
+                                                       "support",
+                                                       "melee"
+                                                   ],
+                                    "actions_seen":  [
+                                                         "moving to 95,152",
+                                                         "arming with plasteel knife",
+                                                         "moving to 103,149",
+                                                         "moving to 103,152",
+                                                         "sheltering at 103,148",
+                                                         "sheltering at 103,151",
+                                                         "sheltering at 103,152",
+                                                         "moving to 72,151",
+                                                         "moving to 70,151",
+                                                         "moving to 68,151",
+                                                         "sheltering at 83,151",
+                                                         "sheltering at 77,152",
+                                                         "sheltering at 71,152",
+                                                         "sheltering at 68,151",
+                                                         "moving to 65,148",
+                                                         "sheltering at 65,148",
+                                                         "moving to 63,144",
+                                                         "sheltering at 63,144",
+                                                         "working",
+                                                         "moving to 86,148"
+                                                     ],
+                                    "now":  "-"
+                                },
+                                {
+                                    "name":  "Dolovite",
+                                    "id":  1094,
+                                    "health_start":  100,
+                                    "health_now":  100,
+                                    "downed":  false,
+                                    "dead":  false,
+                                    "in_bed":  false,
+                                    "drafted":  false,
+                                    "indoors":  false,
+                                    "pos":  "100,152",
+                                    "weapon":  "revolver (normal)",
+                                    "roles_seen":  [
+                                                       "ranged"
+                                                   ],
+                                    "actions_seen":  [
+                                                         "sheltering at 95,151",
+                                                         "moving to 95,151",
+                                                         "moving to 72,152",
+                                                         "sheltering at 90,152",
+                                                         "sheltering at 84,151",
+                                                         "sheltering at 78,152",
+                                                         "sheltering at 72,152",
+                                                         "moving to 66,147",
+                                                         "moving to 63,145",
+                                                         "sheltering at 64,146",
+                                                         "sheltering at 63,145",
+                                                         "moving to 64,143",
+                                                         "sheltering at 64,143",
+                                                         "released to eat",
+                                                         "sheltering at 65,148",
+                                                         "sheltering at 66,149",
+                                                         "working",
+                                                         "moving to 87,149",
+                                                         "sheltering at 87,149"
+                                                     ],
+                                    "now":  "-"
+                                }
+                            ],
+                   "ai_log":  [
+                                  "5th of Septober, 5500, 15h Engagement started on Colony (automatic)",
+                                  "5th of Septober, 5500, 15h Posture SHELTER: heavily outmatched (ratio 0.06): hide indoors and only shoot what comes through the door",
+                                  "5th of Septober, 5500, 15h Watching: nearest hostile is 120 cells out; colonists keep working until it comes within 55",
+                                  "5th of Septober, 5500, 16h Hostile within 55 cells: taking positions",
+                                  "5th of Septober, 5500, 16h Yana goes to pick up plasteel knife (normal 97%)",
+                                  "5th of Septober, 5500, 18h Dolovite is starving in shelter: released to eat",
+                                  "5th of Septober, 5500, 18h Watching: nearest hostile is 999 cells out; colonists keep working until it comes within 55",
+                                  "5th of Septober, 5500, 21h Engagement over (no hostiles seen for 10 seconds). Enemies seen: 9, no longer fighting: 9. Our downed: none. Released 3 pawn(s) the AI drafted."
+                              ]
+               },
+    "final_status":  {
+                         "mode":  "auto",
+                         "aggression":  "balanced",
+                         "retreat_health_pct":  45,
+                         "rescue_downed":  true,
+                         "shelter_noncombatants":  true,
+                         "pickup_weapons":  true,
+                         "engaged":  false,
+                         "note":  "No visible hostiles on this map.",
+                         "map":  "Colony",
+                         "posture":  "defend",
+                         "why":  "",
+                         "force_ratio":  0,
+                         "our_power":  0,
+                         "their_power":  0,
+                         "rally_point":  "92,157",
+                         "threats":  [
+
+                                     ],
+                         "our_side":  [
+                                          {
+                                              "label":  "Bashkire",
+                                              "pos":  "117,149",
+                                              "role":  "ranged",
+                                              "hp":  45,
+                                              "armor_sharp_pct":  27,
+                                              "weapon_range":  36.9,
+                                              "ranged_dps":  5.6,
+                                              "melee_dps":  5.4
+                                          },
+                                          {
+                                              "label":  "Yana",
+                                              "pos":  "95,152",
+                                              "role":  "melee",
+                                              "hp":  45,
+                                              "armor_sharp_pct":  16,
+                                              "melee_dps":  8.9
+                                          },
+                                          {
+                                              "label":  "Dolovite",
+                                              "pos":  "100,152",
+                                              "role":  "ranged",
+                                              "hp":  45,
+                                              "armor_sharp_pct":  16,
+                                              "weapon_range":  25.9,
+                                              "ranged_dps":  6.3,
+                                              "melee_dps":  4.5
+                                          }
+                                      ],
+                         "last_engagement":  "Engagement over (no hostiles seen for 10 seconds). Enemies seen: 9, no longer fighting: 9. Our downed: none. Released 3 pawn(s) the AI drafted.",
+                         "last_log":  [
+                                          "5th of Septober, 5500, 15h Engagement started on Colony (automatic)",
+                                          "5th of Septober, 5500, 15h Posture SHELTER: heavily outmatched (ratio 0.06): hide indoors and only shoot what comes through the door",
+                                          "5th of Septober, 5500, 15h Watching: nearest hostile is 120 cells out; colonists keep working until it comes within 55",
+                                          "5th of Septober, 5500, 16h Hostile within 55 cells: taking positions",
+                                          "5th of Septober, 5500, 16h Yana goes to pick up plasteel knife (normal 97%)",
+                                          "5th of Septober, 5500, 18h Dolovite is starving in shelter: released to eat",
+                                          "5th of Septober, 5500, 18h Watching: nearest hostile is 999 cells out; colonists keep working until it comes within 55",
+                                          "5th of Septober, 5500, 21h Engagement over (no hostiles seen for 10 seconds). Enemies seen: 9, no longer fighting: 9. Our downed: none. Released 3 pawn(s) the AI drafted."
+                                      ]
+                     }
+}

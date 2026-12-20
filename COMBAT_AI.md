@@ -46,6 +46,23 @@ Also in Options → Mod settings → Persona Core: auto on/off, aggression, and 
 - Mortar fire is not dodged (no roof preference outside fallback/shelter).
 - Live-tested 2026-11-29 on DeepStone_raid1 (one melee raider): auto engage, watching at range, cover moves, forced assault advancing as a group, melee charge, weapon pickup, disengage and release all worked. Not yet tested: manhunter shelter, rescue of a downed colonist, outposts (combat_engage with an objective), large ranged raids, sieges.
 
+## 0.15.1: research pass (written, NOT yet compiled or live-tested)
+Research sources: RimWorld wiki (Combat, Cover, Defense tactics, Friendly fire), plus game-AI literature (Killzone's
+dynamic cell scoring, F.E.A.R. squad delegation, tactical influence maps). What the AI already did well: scoring cells
+with the game's own cover and shot-line calls, focus fire, kiting, posture by Lanchester force ratio. Gaps found and fixed:
+- **Cost.** The flood fill scanned its open list linearly (O(n²) per pawn) and the shot-line search ran for every
+  cell × threat. Now: binary heap flood; shot-line results cached per round (same shooter, cell, target);
+  a 3 ms soft budget per round, oldest-waiting pawns think first, the rest wait one round (urgent melee cases never wait).
+  `get_combat_status` shows `perf` (round ms, worst ms, pawns deferred, cache hits).
+- **Friendly fire.** The wiki says a shooter fires safely over allies within 5 cells of itself and only misses can hit them.
+  The old check penalised allies 1.5+ cells away. Now only an ally more than 5 cells along the line counts.
+- **Funnel.** Only one pawn per cell can strike a target, so the open sides of a cell decide how many melee enemies reach it
+  at once. A `meleeShare` (share of enemy danger that has to close to melee) now penalises open cells for shooters and
+  makes melee guards hold corridors and door mouths. This is the main lever for beating a raid stronger than the colony.
+Still missing (ideas, in rough value order): grenade and molotov throws at stacked melee groups; dodging mortar fire;
+EMP use against mechanoids; luring raiders through an airlock of doors (they cannot open doors); real chokepoint
+detection that picks a door to hold from the base layout; a replay harness to compare versions on the same raid.
+
 ## Watching (0.14.1)
 At home, while every non-fleeing hostile is more than 55 cells from the colonists and the rally point (and none is sieging), fighters keep working. If a threat drifts back beyond 70 cells, the pawns the AI drafted are released.
 

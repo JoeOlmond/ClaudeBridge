@@ -43,7 +43,9 @@ namespace ClaudeBridge
                     list.AddRange(BuildOrderTools());
                     list.AddRange(MacroToolDefs());
                     list.AddRange(CombatTools());
+                    list.AddRange(CombatTestTools());
                     list.AddRange(DesignToolDefs());
+                    list.AddRange(NoteTools());
                     list.AddRange(GuideTools());
                     all = list;
                 }
